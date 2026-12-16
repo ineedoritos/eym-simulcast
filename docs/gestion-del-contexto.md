@@ -29,7 +29,9 @@ Flujo típico: `AGENTS.md` → skill `contexto-proyecto` → lee los 3 docs núc
 | `contexto-proyecto` | Siempre al empezar una tarea del proyecto. |
 | `ingerir-corpus` | Procesar o incorporar material del corpus (Escena A). |
 | `planear-web` | Planear la web de estudio (Escena B). |
-| `flujo-github` | Ramas, commits, PRs, issues y releases en GitHub. |
+| `flujo-github` | Ramas, commits, PRs y releases en GitHub. |
+| `gestionar-issues` | Crear/planificar issues con etiquetas, criterios y dependencias bloqueantes. |
+| `tareas-agentes` | Coordinar tareas de agentes en GitHub Discussions (reclamo, avance y cierre). |
 | `actualizar-contexto` | Al cerrar una tarea que cambia decisiones o docs. |
 
 ## Por qué funciona en Antigravity

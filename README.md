@@ -10,7 +10,8 @@ Estado actual: **documentación, inventario y arquitectura listos y versionados 
 ## Repositorio
 
 - GitHub: [ineedoritos/eym-simulcast](https://github.com/ineedoritos/eym-simulcast) (público, rama base `main`).
-- Flujo de trabajo (ramas, Conventional Commits, Pull Requests, issues): skill `flujo-github` y `docs/operacion/comandos.md`.
+- Flujo de trabajo (ramas, Conventional Commits, Pull Requests): skill `flujo-github` y `docs/operacion/comandos.md`.
+- Issues con dependencias bloqueantes y tareas de agentes en Discussions: skills `gestionar-issues` y `tareas-agentes`; protocolo en `docs/operacion/issues-y-tareas-agentes.md`.
 - El corpus original (`EYM-20261216T210421Z-1-001/`), `data/`, secretos y entornos están en `.gitignore`: **no se suben** al repositorio.
 
 ## Para el agente
@@ -27,7 +28,8 @@ Estado actual: **documentación, inventario y arquitectura listos y versionados 
 3. Para procesar material del corpus, usa `/ingerir-corpus`.
 4. Para planear la web de estudio, usa `/planear-web`.
 5. Para ramas, commits y Pull Requests, usa `/flujo-github`.
-6. Al cerrar una tarea, pide "actualiza el contexto" (skill `actualizar-contexto`).
+6. Para crear issues con dependencias, usa `/gestionar-issues`; para las tareas de agentes en Discussions, `/tareas-agentes`.
+7. Al cerrar una tarea, pide "actualiza el contexto" (skill `actualizar-contexto`).
 
 ## Material fuente
 

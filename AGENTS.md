@@ -15,6 +15,7 @@ Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`
 4. Para cualquier trabajo sobre documentos del corpus (PDF, diapositivas, escaneos, ejercicios) sigue la skill **`ingerir-corpus`** y la regla `optimizacion-tokens`: **el agente nunca lee PDFs crudos**.
 5. Responde en **español**, claro y sin relleno. No avances en fases que necesiten decisión del usuario sin confirmarla.
 6. Todo cambio versionado sigue la skill **`flujo-github`**: rama corta, Conventional Commits y Pull Request. Nunca se suben secretos, `data/` ni el corpus original.
+7. Las issues y tareas de agentes se planifican con **`gestionar-issues`** y **`tareas-agentes`**: dependencias nativas (`blocked by`), Discussions públicas y confirmación del plan antes de crear.
 
 ## Mapa rápido
 
@@ -23,7 +24,9 @@ Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`
 | Retomar contexto o hacer cualquier cambio | `contexto-proyecto` | Núcleo + docs del área |
 | Ingerir/extraer material del corpus | `ingerir-corpus` | `docs/corpus/arquitectura-extraccion.md`, `inventario.md`, `progreso.md`, `esquema-contenido.md` |
 | Planear la web de estudio | `planear-web` | Todos los docs de producto/diseño y corpus |
-| Trabajar con Git/GitHub: ramas, commits, PRs, issues, releases | `flujo-github` | `docs/operacion/comandos.md` (sección GitHub) + ADR-005 |
+| Trabajar con Git/GitHub: ramas, commits, PRs, releases | `flujo-github` | `docs/operacion/comandos.md` (sección GitHub) + ADR-005 |
+| Crear issues con dependencias y tareas de agentes | `gestionar-issues` + `tareas-agentes` | `docs/operacion/issues-y-tareas-agentes.md` + ADR-006 |
+| Coordinar tareas en GitHub Discussions | `tareas-agentes` | `docs/operacion/issues-y-tareas-agentes.md` (sección 7) |
 | Cerrar una tarea y dejar el contexto al día | `actualizar-contexto` | Doc afectado + plan maestro |
 
 ## Estructura
@@ -43,5 +46,7 @@ Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`
 - `contexto-proyecto` — protocolo de lectura antes de actuar.
 - `ingerir-corpus` — pipeline de extracción de principio a fin (escena A).
 - `planear-web` — entrevista y planificación de la plataforma (escena B).
-- `flujo-github` — ramas, Conventional Commits, Pull Requests, revisión, issues y releases.
+- `flujo-github` — ramas, Conventional Commits, Pull Requests, revisión y releases.
+- `gestionar-issues` — crear issues con tipos, etiquetas, criterios de aceptación y dependencias bloqueantes.
+- `tareas-agentes` — publicar, reclamar y actualizar tareas de agentes en GitHub Discussions.
 - `actualizar-contexto` — sincronizar docs tras decisiones o cambios.
