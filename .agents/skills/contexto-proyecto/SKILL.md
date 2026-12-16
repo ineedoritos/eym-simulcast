@@ -19,6 +19,7 @@ Objetivo: tener el contexto mínimo y actualizado, sin leer todo `docs/` de golp
    | Tarea | Docs adicionales |
    |---|---|
    | Ingerir/extraer material (libros, presentaciones, guías, escaneos) | `docs/corpus/arquitectura-extraccion.md`, `docs/corpus/progreso.md` (fila del documento), `docs/corpus/esquema-contenido.md` |
+   | Consultar contenido del corpus sin abrir PDFs (modo provisional) | `docs/corpus/texto/README.md` y solo el `.md` del slug necesario |
    | Dudas sobre herramientas de extracción, costos o inventario | `docs/corpus/inventario.md`, `docs/corpus/arquitectura-extraccion.md` (secciones 2–3) |
    | Producto, alcance, prioridades | `docs/arquitectura/decisiones.md` |
    | Arquitectura, stack, datos, API | `docs/arquitectura/stack.md`, `docs/arquitectura/decisiones.md` |

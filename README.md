@@ -5,7 +5,7 @@ Proyecto de **Electricidad y Magnetismo (EYM)** de la Universidad Don Bosco, con
 - **Escena A — Corpus:** extracción local y barata (casi 0 tokens de LLM) de presentaciones, clases, guías de laboratorio, rúbricas, discusiones, evaluaciones, fotos y futuros libros de 700–900 pp hacia Markdown + LaTeX + figuras + JSON + SQLite/FTS5.
 - **Escena B — Web:** plataforma de estudio para ver lecciones con fórmulas (KaTeX), figuras ampliables y ejercicios con soluciones paso a paso, además de añadir contenido.
 
-Estado actual: **documentación, inventario y arquitectura listos y versionados en GitHub; sin código todavía**. Siguiente paso: Fase 1 del plan (pipeline base del corpus).
+Estado actual: **documentación, inventario y arquitectura listos y versionados en GitHub; pipeline oficial aún sin implementar**. Mientras tanto hay un puente provisional de solo texto: `docs/corpus/texto/` (generado con `python pipeline/modo_texto.py`, ADR-007). Siguiente paso: Fase 1 del plan (pipeline base del corpus).
 
 ## Repositorio
 
@@ -33,7 +33,7 @@ Estado actual: **documentación, inventario y arquitectura listos y versionados 
 
 ## Material fuente
 
-`EYM-20261216T210421Z-1-001/EYM/` contiene el material original (72 PDFs + 4 JPEG; **solo lectura**). El inventario y los duplicados están en `docs/corpus/inventario.md`. Los libros de texto (700–900 pp) se incorporarán más adelante.
+`EYM-20261216T210421Z-1-001/EYM/` contiene el material original (72 PDFs + 4 JPEG; **solo lectura**). El inventario y los duplicados están en `docs/corpus/inventario.md`. El contenido de solo texto de los 60 documentos canónicos está versionado en `docs/corpus/texto/` (provisional, sin figuras ni OCR). Los libros de texto (700–900 pp) se incorporarán más adelante.
 
 ## Documento base histórico
 

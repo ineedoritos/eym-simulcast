@@ -2,6 +2,7 @@
 
 > **Estado:** vigente · Última actualización: 2026-12-16
 > Sustituye como documento operativo al resumen `arquitectura_de_extracci_n_...md` de la raíz (se conserva como referencia).
+> **Puente provisional:** mientras la Fase 1 no esté implementada, el texto plano del corpus está en `docs/corpus/texto/` (ver §10 y ADR-007).
 > Regla asociada: `.agents/rules/optimizacion-tokens.md` · Skill: `ingerir-corpus` · Esquema de salida: `esquema-contenido.md`.
 
 ## 1. Qué hace y qué produce
@@ -218,3 +219,13 @@ Métricas por documento (se anotan en `docs/corpus/progreso.md`): páginas total
 5. Nivel 1 (MinerU/Docling en venv aparte) solo si el usuario aprueba la descarga de modelos → diapositivas y escaneos.
 6. `30_ejercicios.py` (heurística primero; LLM acotado después) y `50_calidad.py`.
 7. Libros largos: procesar por capítulos al final, cuando los anteriores estén estables.
+
+## 10. Modo texto provisional (puente mientras no exista el pipeline)
+
+Mientras la Fase 1 siga pendiente y el agente necesite consultar el material sin abrir PDFs, existe un puente **provisional** de solo texto (ADR-007):
+
+- **Script:** `python pipeline/modo_texto.py` (0 tokens de LLM, solo PyMuPDF). No modifica el corpus original ni escribe en `data/`.
+- **Salida versionada:** `docs/corpus/texto/README.md` (índice) + un `.md` por documento canónico (60) con metadatos, SHA-256 de la fuente, marcas `<!-- page: N -->` y aviso explícito en páginas sin texto.
+- **Qué extrae:** solo la capa de texto existente (incluidas las fórmulas que ya venían como texto). Omite cabeceras/pies repetidos y no guarda figuras, imágenes, OCR ni reconstrucción de fórmulas.
+- **Limitaciones:** las presentaciones/clases pueden perder fórmulas vectoriales; `evaluaciones-eym-01-2025` y los 3 JPEG quedan `sin_texto` hasta el OCR/visión de la Fase 3. No sustituye al pipeline oficial ni cambia los estados del ledger (`docs/corpus/progreso.md`).
+- **Uso por agentes:** buscar con `rg`/`grep` en `docs/corpus/texto/` y leer solo el fragmento necesario; no volcar archivos completos al chat.

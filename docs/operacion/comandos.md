@@ -54,6 +54,11 @@ Detalle: `docs/operacion/issues-y-tareas-agentes.md`.
 
 ## Pipeline de corpus (Escena A) — previsto
 ```powershell
+# Puente provisional de solo texto (0 tokens LLM): actualiza docs/corpus/texto/
+python pipeline/modo_texto.py
+python pipeline/modo_texto.py --doc discusion-01
+python pipeline/modo_texto.py --help
+
 # Inventario y dedupe → data/catalogo.json
 python pipeline/00_inventario.py
 
