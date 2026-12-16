@@ -18,6 +18,7 @@ Convertir el material de Electricidad y Magnetismo (material de cátedra + libro
 - **Dependencias:** ninguna.
 
 ### Fase 1 — Pipeline base de corpus (Escena A) — siguiente
+- **Puente provisional ya disponible:** `pipeline/modo_texto.py` → `docs/corpus/texto/` con el texto de los 60 canónicos (sin figuras/OCR/LLM; ADR-007).
 - **Entregables:** `pipeline/comun.py`, `00_inventario.py`; `10_extraer.py` nivel 0 con figuras raster y vectoriales; `40_indexar.py` + `kb.py`; `50_calidad.py` mínimo.
 - **Criterios de aceptación:**
   - [ ] `python pipeline/00_inventario.py` genera `data/catalogo.json` con 60 documentos canónicos, 8 duplicados exactos y 8 casi duplicados por texto mapeados a su canónico.

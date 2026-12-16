@@ -10,6 +10,7 @@ Especificación completa: `docs/corpus/arquitectura-extraccion.md`. Esquema de s
 ## Reglas que no se negocian
 
 - **Nunca leas un PDF, un libro completo ni `extracted_raw.json`.** Solo el ledger, manifiestos compactos y la unidad objetivo (por rango de líneas).
+- **Si el pipeline aún no está y solo necesitas consultar texto:** usa `docs/corpus/texto/README.md` + el `.md` del slug (puente provisional de solo texto, ADR-007). Para regenerarlo: `python pipeline/modo_texto.py`; no confundir con la extracción oficial ni cambiar estados del ledger por ello.
 - La extracción la hacen los scripts de `pipeline/` y escriben a `data/`; a la consola solo van contadores y rutas.
 - Caché por hash: no se reprocesa lo que ya está `ok` para el mismo hash y versión de extractor.
 - Si un script aún no existe, impleméntalo según la etapa correspondiente de la especificación y pruébalo con **1 documento pequeño** antes de lanzarlo a libros de 700–900 páginas.

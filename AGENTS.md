@@ -5,7 +5,7 @@ Proyecto de **Electricidad y Magnetismo (EYM)** (Universidad Don Bosco). Dos esc
 - **Escena A — Corpus:** convertir libros (700–900 pp), presentaciones, guías, rúbricas, discusiones, evaluaciones y fotos en Markdown + LaTeX + figuras + JSON de lecciones/ejercicios, con **extracción local y casi cero tokens de LLM**. Ver `docs/corpus/`.
 - **Escena B — Web:** plataforma de estudio para ver lecciones con fórmulas (KaTeX), resolver ejercicios con soluciones paso a paso y añadir contenido. Ver `docs/diseno/` y `docs/producto/`.
 
-Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`ineedoritos/eym-simulcast`); sin código todavía**.
+Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`ineedoritos/eym-simulcast`); pipeline oficial aún sin implementar**. Existe un puente provisional de solo texto del corpus en `docs/corpus/texto/` (`pipeline/modo_texto.py`, ADR-007).
 
 ## Regla de oro
 
@@ -23,6 +23,7 @@ Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`
 |---|---|---|
 | Retomar contexto o hacer cualquier cambio | `contexto-proyecto` | Núcleo + docs del área |
 | Ingerir/extraer material del corpus | `ingerir-corpus` | `docs/corpus/arquitectura-extraccion.md`, `inventario.md`, `progreso.md`, `esquema-contenido.md` |
+| Consultar el contenido del corpus sin abrir PDFs | `contexto-proyecto` | `docs/corpus/README.md` + `docs/corpus/texto/README.md` y el `.md` del slug |
 | Planear la web de estudio | `planear-web` | Todos los docs de producto/diseño y corpus |
 | Trabajar con Git/GitHub: ramas, commits, PRs, releases | `flujo-github` | `docs/operacion/comandos.md` (sección GitHub) + ADR-005 |
 | Crear issues con dependencias y tareas de agentes | `gestionar-issues` + `tareas-agentes` | `docs/operacion/issues-y-tareas-agentes.md` + ADR-006 |
@@ -32,7 +33,7 @@ Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`
 ## Estructura
 
 - `docs/` → conocimiento del proyecto.
-  - `docs/corpus/` → inventario real, arquitectura de extracción paso a paso, esquema de contenido y progreso.
+  - `docs/corpus/` → mapa en `README.md`; inventario real, arquitectura de extracción paso a paso, esquema de contenido, progreso y texto provisional en `texto/`.
   - `docs/producto/`, `docs/arquitectura/`, `docs/diseno/`, `docs/operacion/`, `docs/plan/`.
 - `.agents/rules/` → restricciones que Antigravity activa solo según `trigger` (`always_on`, `model_decision`, `glob`).
 - `.agents/skills/` → procedimientos que el agente carga cuando la tarea coincide.

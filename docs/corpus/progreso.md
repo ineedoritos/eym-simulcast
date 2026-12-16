@@ -3,6 +3,7 @@
 > **Cómo leerlo (agentes):** lee solo este resumen y la fila del documento que vas a procesar. No releas la tabla completa si no es necesario.
 > **Cómo actualizarlo:** cambia solo la fila del documento afectado y el contador del resumen. Estados: `pendiente → extrayendo → extraido → segmentado → indexado → ok` (o `revisar` / `error`).
 > Generado por el análisis inicial del 2026-12-16. Los scripts de la etapa 0 crearán `data/catalogo.json` como fuente para el detalle fino.
+> **Puente provisional de solo texto (ADR-007):** `docs/corpus/texto/README.md` tiene el texto extraído de los 60 canónicos (sin figuras ni OCR). No cambia los estados oficiales de este ledger; los documentos con `sin_texto` allí son `evaluaciones-eym-01-2025` y los 3 JPEG.
 
 ## Resumen
 

@@ -19,6 +19,7 @@
 | Base de conocimiento | **SQLite + FTS5** (`unicode61 remove_diacritics 1`, WAL) | `data/eym.sqlite`, incremental |
 | Consulta del agente | CLI `pipeline/kb.py` + SQL de 1 línea | Salidas compactas |
 | Evitar | torch/CUDA, Marker (licencia GPL/comercial y pesado), instalaciones grandes sin confirmar | Disco limitado |
+| Puente provisional | `pipeline/modo_texto.py` → `docs/corpus/texto/*.md` | Solo texto, sin figuras/OCR/LLM; ver ADR-007 |
 
 ## Escena B — Web (por decidir en la entrevista)
 | Pieza | Estado |
