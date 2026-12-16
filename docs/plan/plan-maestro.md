@@ -52,12 +52,12 @@ Convertir el material de Electricidad y Magnetismo (material de cátedra + libro
 - **Dependencias:** Fase 3 (al menos nivel 1 operativo para páginas con fórmulas).
 
 ### Fase 5 — Web de estudio (Escena B)
-- **Entregables:** entrevista `planear-web` cerrada (stack frontend, alcance admin); API FastAPI; frontend con catálogo, lección (Markdown + KaTeX + figuras), ejercicios con "Ver solución", buscador y progreso local; panel admin mínimo.
+- **Entregables:** API FastAPI (`data/eym.sqlite` + `/media`); frontend HTML/JS ligero (Jinja2/HTMX + KaTeX) con catálogo por temas y por fuente, lección, ejercicios con "Ver solución", buscador y progreso local; panel `/admin` con editor y módulo `/admin/ingestar` (subida de PDF/imágenes y scraping de URLs).
 - **Criterios de aceptación:**
-  - [ ] Estudiante ve una lección completa con fórmulas y figuras en móvil y escritorio.
-  - [ ] Ejercicio oculta la solución y la revela paso a paso.
+  - [ ] Estudiante ve una lección completa con fórmulas y figuras en móvil y escritorio (modo claro/oscuro).
+  - [ ] Ejercicio oculta la solución y la revela paso a paso (o marca *"Sin solución en la fuente"*).
   - [ ] Buscador global conectado a FTS5.
-  - [ ] Contenido nuevo creado desde la web persiste y se navega.
+  - [ ] Contenido nuevo creado desde `/admin` o ingestado/scrapeado desde `/admin/ingestar` persiste y se navega.
 - **Dependencias:** Fase 2 (para tener datos reales) en adelante.
 
 ## Riesgos y mitigación
@@ -72,8 +72,8 @@ Convertir el material de Electricidad y Magnetismo (material de cátedra + libro
 
 ## Decisiones pendientes
 - [ ] Aprobación para instalar MinerU/Docling (nivel 1) y cuál usar.
-- [ ] Stack del frontend y alcance del panel admin.
-- [ ] ¿Web pública o local? ¿Progreso local o con cuenta?
+- [x] Stack del frontend y alcance del panel admin (ADR-008: FastAPI + Jinja2/HTMX + KaTeX, `/admin` con editor e ingesta/scraping).
+- [x] ¿Web pública o local? ¿Progreso local o con cuenta? (Local/red local, progreso en `localStorage`, sin cuentas).
 - [ ] Lista de libros que se incorporarán (títulos, edición, PDF).
 
 ## Supuestos

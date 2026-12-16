@@ -1,6 +1,6 @@
 # Alcance del MVP
 
-> **Estado:** borrador avanzado · Última actualización: 2026-12-16 · Se cierra con la entrevista de `planear-web`.
+> **Estado:** vigente · Última actualización: 2026-12-16 · Entrevista `planear-web` cerrada.
 
 ## Escena A — MVP del corpus (prioridad 1)
 **Dentro:**
@@ -26,23 +26,25 @@
 - [ ] El agente responde una consulta del corpus leyendo solo el CLI (sin abrir PDFs).
 
 ## Escena B — MVP de la web (prioridad 2, tras el corpus base)
-**Dentro (propuesta):**
-- Catálogo/navegación por temas (unidades I–VI) y por fuente (documento/libro).
-- Vista de lección: Markdown + KaTeX, figuras ampliables, navegación anterior/siguiente, migas de pan.
-- Ejercicios asociados a la lección con solución oculta paso a paso ("Ver solución").
+**Dentro:**
+- Catálogo y navegación doble: por temas (unidades I–VI) y por fuente (documento/libro).
+- Vista de lección: Markdown + KaTeX, figuras ampliables (lightbox), navegación anterior/siguiente, migas de pan.
+- Ejercicios asociados a la lección con solución oculta paso a paso ("Ver solución"). Los ejercicios `sin_solucion` en la fuente se muestran marcados como *"Sin solución en la fuente"* y son editables desde `/admin`.
 - Buscador global (FTS5).
 - Progreso local (lecciones vistas / ejercicios resueltos) en `localStorage`.
-- Carga/edición de lecciones y ejercicios desde la web (panel admin; por confirmar alcance).
+- Panel `/admin` (protegido con contraseña simple):
+  - Crear y editar lecciones/ejercicios en Markdown + KaTeX.
+  - Módulo `/admin/ingestar`: subir archivos (PDF, imágenes) y pegar URLs web para extraer/scrapear contenido y procesarlo con el pipeline hacia `data/eym.sqlite`.
 
 **Fuera del MVP:**
-- Apps móviles nativas, foros, chat, gamificación avanzada, pagos.
-- Edición colaborativa en tiempo real.
+- Apps móviles nativas, PWA offline, videos embebidos, foros, chat, gamificación avanzada, pagos.
+- Cuentas de usuario y edición colaborativa en tiempo real.
 
 **Criterios de aceptación:**
 - [ ] Se puede estudiar una lección completa con fórmulas y figuras desde el navegador (móvil y escritorio).
-- [ ] Los ejercicios muestran primero el enunciado y revelan la solución paso a paso.
+- [ ] Los ejercicios muestran primero el enunciado y revelan la solución paso a paso (o indican *"Sin solución en la fuente"*).
 - [ ] El buscador devuelve resultados de todos los documentos indexados.
-- [ ] El contenido nuevo añadido desde la web persiste y aparece en la navegación.
+- [ ] Desde `/admin` se puede crear contenido manual y subir PDF/imágenes o pegar una URL para ingestar/scrapear, quedando persistido y navegable.
 
 ## No objetivos
 - Sustituir a un libro de texto o a un LMS universitario completo.

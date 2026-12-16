@@ -1,6 +1,6 @@
 # Mapa de páginas (Escena B — web de estudio)
 
-> **Estado:** BORRADOR · propuesta inicial · Última actualización: 2026-12-16 · Se confirma en la entrevista de `planear-web` (skill `planear-web`).
+> **Estado:** vigente · Última actualización: 2026-12-16 · Confirmado en entrevista `planear-web`.
 
 Para cada página: ruta, propósito, contenido, acciones y estados (carga, vacío, error).
 
@@ -14,8 +14,9 @@ Para cada página: ruta, propósito, contenido, acciones y estados (carga, vací
 | `/libro/:slug` | Índice de una fuente | Árbol de capítulos/unidades de un libro o material | Navegar a una unidad | Documento sin segmentar |
 | `/ejercicios` | Banco de ejercicios | Lista filtrable por tema, documento y estado de solución | Practicar, ver solución paso a paso | Vacío, error |
 | `/progreso` | Mi progreso (local) | Lecciones vistas y ejercicios resueltos | Reiniciar progreso local | Sin progreso aún |
-| `/admin` | Panel de contenido (protegido) | Listado de lecciones y ejercicios | Crear, editar, publicar/ocultar | No autorizado, vacío |
+| `/admin` | Panel de contenido (protegido) | Listado de lecciones, ejercicios e ingestas recientes | Crear, editar, publicar/ocultar, ir a ingestar | No autorizado, vacío |
 | `/admin/editor/:id` | Editor de lección/ejercicio | Campos Markdown/LaTeX con vista previa KaTeX; pasos de solución | Guardar, previsualizar, cancelar | Errores de validación de fórmula |
+| `/admin/ingestar` | Ingesta y scraping (protegido) | Formulario para subir PDF/imágenes o pegar URLs; cola y estado de tareas | Subir archivo, lanzar extracción/scraping, ver estado/log | Procesando, error de extracción, éxito |
 
 ## Componentes clave
 - **Tarjeta de ejercicio:** enunciado + botón "Ver solución"; al abrir, pasos numerados con título, fórmula y explicación, y respuesta final destacada.
@@ -23,8 +24,7 @@ Para cada página: ruta, propósito, contenido, acciones y estados (carga, vací
 - **Buscador:** caja en la cabecera con resultados desplegables.
 - **Navegación de unidad:** anterior / siguiente + progreso de la lección.
 
-## Preguntas abiertas (para la entrevista)
-- ¿Vista por temas, por libro o ambas?
-- ¿Quién puede añadir contenido y cómo se autentica?
-- ¿Progreso local o con cuenta?
-- ¿La web es pública o de uso local?
+## Decisiones cerradas (`planear-web`)
+- Navegación doble: por temas (unidades I–VI) y por libro/fuente.
+- Uso local / red local, progreso en `localStorage`, solo el dueño añade/edita/ingesta desde `/admin` (contraseña simple).
+- Ejercicios sin solución en la fuente se muestran como *"Sin solución en la fuente"* y pueden completarse desde `/admin/editor/:id`.
