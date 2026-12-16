@@ -1,0 +1,43 @@
+# EYM SIMULCAST — Contexto para agentes
+
+Proyecto de **Electricidad y Magnetismo (EYM)** (Universidad Don Bosco). Dos escenas:
+
+- **Escena A — Corpus:** convertir libros (700–900 pp), presentaciones, guías, rúbricas, discusiones, evaluaciones y fotos en Markdown + LaTeX + figuras + JSON de lecciones/ejercicios, con **extracción local y casi cero tokens de LLM**. Ver `docs/corpus/`.
+- **Escena B — Web:** plataforma de estudio para ver lecciones con fórmulas (KaTeX), resolver ejercicios con soluciones paso a paso y añadir contenido. Ver `docs/diseno/` y `docs/producto/`.
+
+Estado actual: **documentación y arquitectura listas; sin código todavía**.
+
+## Regla de oro
+
+1. Antes de planear, diseñar, implementar o revisar algo, carga el contexto con la skill **`contexto-proyecto`**.
+2. `docs/` es la fuente de verdad. Si algo no está en `docs/`, no existe: pregúntalo o márcalo como supuesto.
+3. Si una tarea cambia una decisión, actualiza `docs/` en el mismo turno con la skill **`actualizar-contexto`**.
+4. Para cualquier trabajo sobre documentos del corpus (PDF, diapositivas, escaneos, ejercicios) sigue la skill **`ingerir-corpus`** y la regla `optimizacion-tokens`: **el agente nunca lee PDFs crudos**.
+5. Responde en **español**, claro y sin relleno. No avances en fases que necesiten decisión del usuario sin confirmarla.
+
+## Mapa rápido
+
+| Quiero… | Skill | Docs que se leerán |
+|---|---|---|
+| Retomar contexto o hacer cualquier cambio | `contexto-proyecto` | Núcleo + docs del área |
+| Ingerir/extraer material del corpus | `ingerir-corpus` | `docs/corpus/arquitectura-extraccion.md`, `inventario.md`, `progreso.md`, `esquema-contenido.md` |
+| Planear la web de estudio | `planear-web` | Todos los docs de producto/diseño y corpus |
+| Cerrar una tarea y dejar el contexto al día | `actualizar-contexto` | Doc afectado + plan maestro |
+
+## Estructura
+
+- `docs/` → conocimiento del proyecto.
+  - `docs/corpus/` → inventario real, arquitectura de extracción paso a paso, esquema de contenido y progreso.
+  - `docs/producto/`, `docs/arquitectura/`, `docs/diseno/`, `docs/operacion/`, `docs/plan/`.
+- `.agents/rules/` → restricciones que Antigravity activa solo según `trigger` (`always_on`, `model_decision`, `glob`).
+- `.agents/skills/` → procedimientos que el agente carga cuando la tarea coincide.
+- `EYM-20261216T210421Z-1-001/EYM/` → material fuente original (72 PDFs + 4 JPEG); **solo lectura**.
+- `arquitectura_de_extracci_n_base_de_datos_y_web_de_lecciones_de_f_sica.md` → documento base resumido del usuario; referencia histórica. La versión operativa es `docs/corpus/arquitectura-extraccion.md`.
+- `docs/gestion-del-contexto.md` → cómo funciona y se mantiene este sistema.
+
+## Skills del proyecto (`.agents/skills/`)
+
+- `contexto-proyecto` — protocolo de lectura antes de actuar.
+- `ingerir-corpus` — pipeline de extracción de principio a fin (escena A).
+- `planear-web` — entrevista y planificación de la plataforma (escena B).
+- `actualizar-contexto` — sincronizar docs tras decisiones o cambios.

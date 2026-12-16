@@ -1,0 +1,42 @@
+# Registro de decisiones (ADR)
+
+Cada decisión importante o difícil de revertir se añade al final con este formato:
+
+```
+## ADR-000 — Título
+- **Fecha:** YYYY-MM-DD
+- **Estado:** propuesta | aceptada | reemplazada por ADR-XXX
+- **Contexto:** por qué había que decidir.
+- **Decisión:** qué se eligió.
+- **Consecuencias:** qué se gana y qué se sacrifica.
+```
+
+---
+
+## ADR-001 — Sistema de contexto basado en estándar abierto
+- **Fecha:** 2026-12-16
+- **Estado:** aceptada
+- **Contexto:** el proyecto necesitaba que cualquier sesión del agente tuviera el contexto completo sin depender de funciones exclusivas de Claude.
+- **Decisión:** usar `AGENTS.md` como router siempre activo, reglas en `.agents/rules/`, skills en `.agents/skills/` (estándar Agent Skills) y conocimiento en `docs/`, con lectura bajo demanda (divulgación progresiva). Objetivo principal: Antigravity.
+- **Consecuencias:** el contexto escala sin llenar la ventana de tokens y es portable a otras herramientas; exige disciplina de mantener `docs/` al día (skill `actualizar-contexto`).
+
+## ADR-002 — Extracción en cascada por niveles y por página
+- **Fecha:** 2026-12-16
+- **Estado:** aceptada
+- **Contexto:** el corpus mezcla documentos digitales, diapositivas con figuras vectoriales, escaneos, fotos y libros de 700–900 pp; el hardware no tiene GPU NVIDIA y el disco libre es limitado. Una sola herramienta no cubre todo sin gastar tokens o tiempo.
+- **Decisión:** cascada Nivel 0 PyMuPDF4LLM (digital) → Nivel 1 MinerU/Docling local CPU solo en páginas `diapositiva_visual`/`escaneado`/`mixto` o con `needs_formula` → Nivel 2 RapidOCR + LaTeX-OCR para reparaciones → Nivel 3 visión por API solo con aprobación, tope 25 páginas/lote y caché. La decisión se toma por página, no por documento.
+- **Consecuencias:** extracción base con 0 tokens de LLM, reanudable y en caché por hash; los modelos pesados del Nivel 1 se instalan en un venv aparte cuando el usuario lo apruebe.
+
+## ADR-003 — Conocimiento en archivos + índice SQLite FTS5 incremental
+- **Fecha:** 2026-12-16
+- **Estado:** aceptada
+- **Contexto:** el borrador base reconstruía la BD con `DROP TABLE` en cada corrida y solo guardaba lecciones, sin ejercicios ni soluciones.
+- **Decisión:** Markdown y JSON validados (Pydantic) como artefactos en disco; SQLite + FTS5 (`unicode61 remove_diacritics 1`) como índice incremental con `UPSERT` por ID estable y procedencia (`doc`, `page`, `bbox`). Esquema de entidades en `docs/corpus/esquema-contenido.md`.
+- **Consecuencias:** reindexar es idempotente y barato; la web y el agente leen la misma fuente; añade disciplina de versionar el esquema.
+
+## ADR-004 — El LLM nunca lee PDFs; presupuesto explícito de tokens
+- **Fecha:** 2026-12-16
+- **Estado:** aceptada
+- **Contexto:** leer PDFs crudos o libros completos en el chat agota el contexto y encarece el proyecto; además el usuario pidió expresamente optimizar tokens.
+- **Decisión:** todo acceso del agente al corpus pasa por el ledger, manifiestos compactos, el CLI `kb.py` o fragmentos acotados. El LLM solo puede usarse en la etapa 4 (separar enunciados/soluciones) sobre lotes ya recortados (≤ ~6 000 tokens de entrada), con salida JSON validada y caché en `data/llm_cache/`.
+- **Consecuencias:** costo casi nulo y comportamiento reproducible; los casos que la heurística no resuelva quedan `revisar` hasta que se decida usar LLM.

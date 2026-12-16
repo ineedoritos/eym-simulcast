@@ -1,0 +1,80 @@
+# Plan maestro — EYM SIMULCAST
+
+> **Estado:** vigente · Última actualización: 2026-12-16
+
+## Objetivo del plan
+Convertir el material de Electricidad y Magnetismo (material de cátedra + libros de 700–900 pp) en una base de conocimiento local, barata en tokens y trazable, y publicar una web de estudio con lecciones, fórmulas (KaTeX) y ejercicios con soluciones paso a paso.
+
+## Fases
+
+### Fase 0 — Fundaciones (completada)
+- **Entregables:** sistema de contexto (AGENTS.md, reglas, skills, docs); inventario real del corpus; arquitectura de extracción detallada; esquema de contenido; decisiones de stack de la Escena A; `.gitignore`.
+- **Criterios de aceptación:**
+  - [x] Router, reglas, skills y docs base creados y enlazados.
+  - [x] Inventario del corpus con clasificación y duplicados.
+  - [x] `docs/corpus/arquitectura-extraccion.md`, `esquema-contenido.md` y `progreso.md` vigentes.
+  - [x] ADR-001 a ADR-004 registrados.
+- **Dependencias:** ninguna.
+
+### Fase 1 — Pipeline base de corpus (Escena A) — siguiente
+- **Entregables:** `pipeline/comun.py`, `00_inventario.py`; `10_extraer.py` nivel 0 con figuras raster y vectoriales; `40_indexar.py` + `kb.py`; `50_calidad.py` mínimo.
+- **Criterios de aceptación:**
+  - [ ] `python pipeline/00_inventario.py` genera `data/catalogo.json` con 60 documentos canónicos, 8 duplicados exactos y 8 casi duplicados por texto mapeados a su canónico.
+  - [ ] Se extraen correctamente `discusion-01` y `guia-lab-02` (texto, páginas, figuras con pie) con estado `extraido`.
+  - [ ] `kb.py buscar "coulomb"` devuelve resultados desde `data/eym.sqlite`.
+  - [ ] Reejecutar sin cambios no reprocesa (caché por hash) ni duplica filas.
+- **Dependencias:** ninguna (solo PyMuPDF, ya instalado).
+
+### Fase 2 — Segmentación y ejercicios del material de cátedra
+- **Entregables:** `20_segmentar.py` (discusiones, guías, rúbricas, presentaciones por diapositiva); `30_ejercicios.py` heurístico sobre discusiones/repasos/evaluaciones digitales; actualización del ledger.
+- **Criterios de aceptación:**
+  - [ ] Cada página de cada documento procesado pertenece a una unidad o figura como `ignorada`.
+  - [ ] `discusion-01` produce ejercicios numerados válidos según Pydantic, con figuras asociadas.
+  - [ ] Ejercicios sin solución en la fuente quedan `sin_solucion` (no se inventan).
+- **Dependencias:** Fase 1.
+
+### Fase 3 — Nivel 1: presentaciones, clases y escaneos
+- **Entregables:** adaptador de MinerU (o Docling) en venv aparte, previa aprobación por descarga de modelos (~GB); render + RapidOCR/LaTeX-OCR como alternativa liviana; extracción de `evaluaciones-eym-01-2025` y de los 3 JPEG canónicos.
+- **Criterios de aceptación:**
+  - [ ] Al menos una presentación (`semana-01-ley-de-coulomb`) queda segmentada por diapositiva con fórmulas en LaTeX y figuras.
+  - [ ] `evaluaciones-eym-01-2025` tiene OCR con estado por página y páginas dudosas marcadas `revisar`.
+  - [ ] Disco libre se mantiene > 8 GB tras la instalación.
+- **Dependencias:** Fase 2 + aprobación del usuario para instalar modelos.
+
+### Fase 4 — Libros de 700–900 páginas
+- **Entregables:** procesamiento por capítulos con checkpoints; nivel 0 completo y nivel 1 solo en páginas `needs_formula`; dedupe semántico entre materiales; ejercicios de fin de capítulo.
+- **Criterios de aceptación:**
+  - [ ] Un libro completo procesado de principio a fin sin exceder el presupuesto de tokens definido (0 tokens en extracción base).
+  - [ ] Reanudar tras interrupción continúa desde la última página `ok`.
+  - [ ] Se puede consultar un tema del libro vía `kb.py` sin abrir el PDF.
+- **Dependencias:** Fase 3 (al menos nivel 1 operativo para páginas con fórmulas).
+
+### Fase 5 — Web de estudio (Escena B)
+- **Entregables:** entrevista `planear-web` cerrada (stack frontend, alcance admin); API FastAPI; frontend con catálogo, lección (Markdown + KaTeX + figuras), ejercicios con "Ver solución", buscador y progreso local; panel admin mínimo.
+- **Criterios de aceptación:**
+  - [ ] Estudiante ve una lección completa con fórmulas y figuras en móvil y escritorio.
+  - [ ] Ejercicio oculta la solución y la revela paso a paso.
+  - [ ] Buscador global conectado a FTS5.
+  - [ ] Contenido nuevo creado desde la web persiste y se navega.
+- **Dependencias:** Fase 2 (para tener datos reales) en adelante.
+
+## Riesgos y mitigación
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Modelos de nivel 1 pesan varios GB y el disco libre es ~18.7 GB | Alto | Venv aparte, instalar solo tras aprobación, borrar cachés, empezar por material digital |
+| Libros con fórmulas vectoriales que el nivel 0 extrae rotas | Medio | Marcar `needs_formula` y procesar solo esas páginas con nivel 1; revisión por muestreo |
+| Escaneos de baja calidad | Medio | OCR local + estado `revisar`; nivel 3 solo con tope y aprobación |
+| Tiempo de CPU en libros escaneados (horas) | Medio | Procesar por capítulos, en segundo plano, con checkpoints |
+| Alcance web demasiado amplio | Medio | Priorizar lecciones + ejercicios + buscador; admin al final |
+| Material con derechos de autor | Medio | Uso académico local, `data/` fuera de git, no publicar PDFs originales |
+
+## Decisiones pendientes
+- [ ] Aprobación para instalar MinerU/Docling (nivel 1) y cuál usar.
+- [ ] Stack del frontend y alcance del panel admin.
+- [ ] ¿Web pública o local? ¿Progreso local o con cuenta?
+- [ ] Lista de libros que se incorporarán (títulos, edición, PDF).
+
+## Supuestos
+- El proyecto lo mantiene una persona con ayuda de IA.
+- Todo el contenido y la interfaz van en español.
+- Los libros se añadirán más adelante en `data/raw/libros/`.

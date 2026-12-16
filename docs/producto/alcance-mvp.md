@@ -1,0 +1,49 @@
+# Alcance del MVP
+
+> **Estado:** borrador avanzado · Última actualización: 2026-12-16 · Se cierra con la entrevista de `planear-web`.
+
+## Escena A — MVP del corpus (prioridad 1)
+**Dentro:**
+- Inventario y dedupe del material fuente (`data/catalogo.json`, ledger en `docs/corpus/progreso.md`).
+- Extracción **nivel 0** (PyMuPDF4LLM) de guías de laboratorio, rúbricas, discusiones y repasos → Markdown + figuras.
+- Extracción **nivel 1** de presentaciones, clases y la evaluación escaneada con parser local en CPU (previa aprobación de descarga de modelos) → Markdown con LaTeX + figuras.
+- Segmentación por unidades: diapositiva (presentaciones/clases), sección (libros), problema (discusiones/evaluaciones), secciones de guía, rúbrica.
+- Extracción de ejercicios y soluciones (heurística primero; LLM acotado solo si hace falta).
+- Base SQLite + FTS5 incremental y CLI compacto `kb.py` para el agente.
+- Libros de 700–900 pp: procesamiento por capítulos con caché por hash y reanudación; nivel 0 en todo el libro y nivel 1 solo en páginas con fórmulas difíciles.
+
+**Fuera del MVP de corpus:**
+- OCR de manuscritos.
+- Visión por API a gran escala (solo como nivel 3 opcional y con tope).
+- Traducción de contenido.
+
+**Criterios de aceptación:**
+- [ ] `docs/corpus/progreso.md` refleja el estado real de cada documento.
+- [ ] 100 % de páginas de los documentos procesados tienen estado (`ok`/`revisar`/`error`).
+- [ ] Búsqueda FTS5 con y sin tildes funciona sobre el corpus indexado.
+- [ ] Un documento de ejemplo de cada tipo (discusión, guía, presentación, escaneo, imagen) tiene unidad y ejercicio válidos según `esquema-contenido.md`.
+- [ ] Reejecutar el pipeline sin cambios no reprocesa ni duplica nada.
+- [ ] El agente responde una consulta del corpus leyendo solo el CLI (sin abrir PDFs).
+
+## Escena B — MVP de la web (prioridad 2, tras el corpus base)
+**Dentro (propuesta):**
+- Catálogo/navegación por temas (unidades I–VI) y por fuente (documento/libro).
+- Vista de lección: Markdown + KaTeX, figuras ampliables, navegación anterior/siguiente, migas de pan.
+- Ejercicios asociados a la lección con solución oculta paso a paso ("Ver solución").
+- Buscador global (FTS5).
+- Progreso local (lecciones vistas / ejercicios resueltos) en `localStorage`.
+- Carga/edición de lecciones y ejercicios desde la web (panel admin; por confirmar alcance).
+
+**Fuera del MVP:**
+- Apps móviles nativas, foros, chat, gamificación avanzada, pagos.
+- Edición colaborativa en tiempo real.
+
+**Criterios de aceptación:**
+- [ ] Se puede estudiar una lección completa con fórmulas y figuras desde el navegador (móvil y escritorio).
+- [ ] Los ejercicios muestran primero el enunciado y revelan la solución paso a paso.
+- [ ] El buscador devuelve resultados de todos los documentos indexados.
+- [ ] El contenido nuevo añadido desde la web persiste y aparece en la navegación.
+
+## No objetivos
+- Sustituir a un libro de texto o a un LMS universitario completo.
+- Generar automáticamente soluciones inventadas: si la fuente no trae solución, queda `sin_solucion`.

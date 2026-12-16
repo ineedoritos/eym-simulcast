@@ -1,0 +1,9 @@
+# Normaliza finales de línea en el repositorio (LF en texto)
+* text=auto eol=lf
+
+# Binarios
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.sqlite binary

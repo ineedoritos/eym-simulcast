@@ -1,0 +1,53 @@
+# Comandos y operación
+
+> **Estado:** PREVISTO · Última actualización: 2026-12-16 · Los scripts de `pipeline/` se implementan en la Fase 1 (ver `docs/plan/plan-maestro.md`); al crearlos, sustituir "previsto" por comandos reales.
+
+## Entorno (verificado)
+- Python 3.12.5 · `uv` 0.13.1 · Node 26 · `sqlite3` CLI disponible (WinGet).
+- Paquetes ya instalados: `pymupdf`/`pymupdf4llm` 2.1, `onnxruntime` 1.20.1, `pillow`, `pydantic`, `uvicorn`. `fastapi` aún no está instalado.
+- Entorno virtual del proyecto: `uv venv .venv` y `.venv\Scripts\Activate.ps1`.
+
+## Pipeline de corpus (Escena A) — previsto
+```powershell
+# Inventario y dedupe → data/catalogo.json
+python pipeline/00_inventario.py
+
+# Extracción por documento (nivel 0 por defecto; nivel 1 para diapositivas/escaneos)
+python pipeline/10_extraer.py --doc discusion-01
+python pipeline/10_extraer.py --solo-pendientes
+
+# Segmentación en unidades
+python pipeline/20_segmentar.py --doc discusion-01
+
+# Ejercicios y soluciones (heurística; LLM acotado solo si se habilita)
+python pipeline/30_ejercicios.py --doc discusion-01
+
+# Indexación SQLite + FTS5 (incremental)
+python pipeline/40_indexar.py
+
+# Control de calidad
+python pipeline/50_calidad.py --doc discusion-01
+
+# Consultas del agente (bajo costo)
+python pipeline/kb.py buscar "ley de gauss" --limit 5
+python pipeline/kb.py indice discusion-01
+python pipeline/kb.py unidad <unit_id> --max-chars 4000
+python pipeline/kb.py ejercicio <exercise_id>
+```
+
+## Backend web (Escena B) — previsto
+```powershell
+uvicorn backend.app:app --reload --port 8000
+```
+
+## Variables de entorno (nombres previstos; valores reales nunca en el repo)
+- `EYM_DB_PATH` (por defecto `data/eym.sqlite`)
+- `EYM_MEDIA_DIR` (por defecto `data/extracted`)
+- `EYM_ADMIN_PASSWORD` (solo si el panel admin usa contraseña)
+- `EYM_VISION_API_KEY` (solo si se activa el nivel 3 de visión por API)
+Ver `.env.example` cuando exista; `.env` está en `.gitignore`.
+
+## Reglas de datos
+- `data/` no se versiona (ver `.gitignore`).
+- `EYM-20261216T210421Z-1-001/EYM/` es la fuente original: **solo lectura**, nunca se modifica.
+- No instalar torch, modelos VLM ni paquetes pesados sin confirmar con el usuario.

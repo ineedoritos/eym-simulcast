@@ -1,0 +1,25 @@
+# Material fuente y datos derivados (uso académico local; no versionar)
+EYM-20261216T210421Z-1-001/
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Entornos y dependencias
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+.next/
+dist/
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
