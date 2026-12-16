@@ -1,15 +1,25 @@
 ## Qué cambia
-<!-- Resumen breve. Enlaza el issue si existe: Closes #N -->
 
-## Por qué
-<!-- Motivo del cambio, decisión o problema que resuelve -->
 
-## Cómo se probó
-<!-- Comandos ejecutados, pruebas manuales o "No aplica: solo documentación" -->
+## Verificaciones automáticas o de agente
+<!-- typecheck, lint, build u otras; indica también lo que NO se verificó. -->
 
-## Checklist
-- [ ] Título en formato Conventional Commits
-- [ ] `docs/` actualizado según la skill `actualizar-contexto` (o no aplica)
-- [ ] Sin secretos, `data/`, corpus original (`EYM-20261216T210421Z-1-001/`), `.env` ni binarios pesados
-- [ ] Pruebas o validaciones ejecutadas (o no aplica)
-- [ ] Cambio acotado a un solo tema
+
+## Guion de prueba E2E
+<!-- Pasos y resultado esperado. -->
+
+
+## Prueba humana (Human in the loop)
+<!--
+SOLO LA COMPLETA UNA PERSONA. Los agentes de IA no deben escribir aquí, marcar casillas ni adjuntar evidencia.
+Si hay un push posterior al SHA probado, la prueba queda vencida y debe repetirse.
+-->
+
+- **Persona que probó:**
+- **Fecha:**
+- **SHA probado:**
+- **Entorno (dispositivo o navegador):**
+- **Resultado y evidencia (captura, video o notas):**
+
+- [ ] Probé o revisé personalmente este cambio sobre el SHA indicado.
+- [ ] El merge a `main` lo hará una persona.
