@@ -3,9 +3,21 @@
 > **Estado:** parcial (GitHub configurado; pipeline y web previstos) · Última actualización: 2026-12-16 · Los scripts de `pipeline/` se implementan en la Fase 1 (ver `docs/plan/plan-maestro.md`); al crearlos, sustituir "previsto" por comandos reales.
 
 ## Entorno (verificado)
-- Python 3.12.5 · `uv` 0.13.1 · Node 26 · `sqlite3` CLI disponible (WinGet).
-- Paquetes ya instalados: `pymupdf`/`pymupdf4llm` 2.1, `onnxruntime` 1.20.1, `pillow`, `pydantic`, `uvicorn`. `fastapi` aún no está instalado.
-- Entorno virtual del proyecto: `uv venv .venv` y `.venv\Scripts\Activate.ps1`.
+- Python 3.12.5 / 3.13.5 · `uv` 0.13.1 · Node 26 · `sqlite3` CLI disponible (WinGet).
+- Dependencias mínimas del pipeline declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `pydantic`, `pillow`, sin `torch`/`CUDA`). `fastapi` aún no está instalado.
+- Crear entorno virtual e instalar dependencias mínimas desde la raíz del repo:
+
+```powershell
+uv venv .venv
+.venv\Scripts\Activate.ps1
+uv pip install --python .venv\Scripts\python.exe -r pyproject.toml
+```
+
+- Prueba de humo del paquete `pipeline/` (sin red ni modelos pesados):
+
+```powershell
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
 ## Repositorio GitHub (configurado)
 
