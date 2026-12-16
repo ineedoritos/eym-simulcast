@@ -8,12 +8,13 @@ Convertir el material de Electricidad y Magnetismo (material de cátedra + libro
 ## Fases
 
 ### Fase 0 — Fundaciones (completada)
-- **Entregables:** sistema de contexto (AGENTS.md, reglas, skills, docs); inventario real del corpus; arquitectura de extracción detallada; esquema de contenido; decisiones de stack de la Escena A; `.gitignore`.
+- **Entregables:** sistema de contexto (AGENTS.md, reglas, skills, docs); inventario real del corpus; arquitectura de extracción detallada; esquema de contenido; decisiones de stack de la Escena A; repositorio GitHub (`main`), `.gitignore`, `.gitattributes`, plantilla de PR y skill `flujo-github`.
 - **Criterios de aceptación:**
   - [x] Router, reglas, skills y docs base creados y enlazados.
   - [x] Inventario del corpus con clasificación y duplicados.
   - [x] `docs/corpus/arquitectura-extraccion.md`, `esquema-contenido.md` y `progreso.md` vigentes.
-  - [x] ADR-001 a ADR-004 registrados.
+  - [x] Repositorio GitHub configurado con documentación inicial en `main`, skill `flujo-github` y plantilla de PR.
+  - [x] ADR-001 a ADR-005 registrados.
 - **Dependencias:** ninguna.
 
 ### Fase 1 — Pipeline base de corpus (Escena A) — siguiente

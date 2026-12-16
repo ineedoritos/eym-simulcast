@@ -24,6 +24,7 @@ Objetivo: tener el contexto mínimo y actualizado, sin leer todo `docs/` de golp
    | Arquitectura, stack, datos, API | `docs/arquitectura/stack.md`, `docs/arquitectura/decisiones.md` |
    | Pantallas, UX, estilos | `docs/diseno/paginas.md`, `docs/diseno/ui-guidelines.md` |
    | Ejecutar, probar, desplegar | `docs/operacion/comandos.md` |
+   | Trabajar con Git/GitHub (ramas, commits, PRs, issues, releases) | Carga la skill `flujo-github` y lee `docs/operacion/comandos.md` (sección GitHub) |
    | Dudas sobre este sistema de contexto | `docs/gestion-del-contexto.md` |
 
 3. **Detecta huecos:** si un doc está marcado `PENDIENTE` o `BORRADOR`, no asumas su contenido: pregunta o propón y déjalo escrito como supuesto.

@@ -7,6 +7,29 @@
 - Paquetes ya instalados: `pymupdf`/`pymupdf4llm` 2.1, `onnxruntime` 1.20.1, `pillow`, `pydantic`, `uvicorn`. `fastapi` aún no está instalado.
 - Entorno virtual del proyecto: `uv venv .venv` y `.venv\Scripts\Activate.ps1`.
 
+## Repositorio GitHub (configurado)
+
+- **URL:** <https://github.com/ineedoritos/eym-simulcast> (`origin`, HTTPS; rama base `main`).
+- **Flujo completo:** skill `flujo-github` (ramas, Conventional Commits, PRs, revisión, fusión, issues y releases). Decisión: ADR-005.
+- **Autenticación:** `gh auth status` (cuenta `ineedoritos`, credenciales en el keyring de Windows). Nunca guardar tokens en el repo.
+- **Fuera de git (`.gitignore`):** `EYM-20261216T210421Z-1-001/`, `data/`, `*.sqlite*`, `.venv/`, `node_modules/`, `.env`.
+
+```powershell
+gh auth status
+git switch main; git pull --ff-only origin main
+git switch -c docs/mi-cambio
+# editar, actualizar docs según actualizar-contexto, probar
+git add <archivos>
+git commit -m "docs(agentes): describe el cambio"
+git push -u origin docs/mi-cambio
+gh pr create --base main --title "docs(agentes): describe el cambio" --body "Qué cambia / Por qué / Cómo se probó"
+gh pr checks --watch
+gh pr merge --squash --delete-branch
+git switch main; git pull --ff-only origin main
+```
+
+Plantilla de PR: `.github/pull_request_template.md`. Si no hay CI configurado, la verificación es manual y se indica en el PR.
+
 ## Pipeline de corpus (Escena A) — previsto
 ```powershell
 # Inventario y dedupe → data/catalogo.json
