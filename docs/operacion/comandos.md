@@ -10,7 +10,7 @@
 ## Repositorio GitHub (configurado)
 
 - **URL:** <https://github.com/ineedoritos/eym-simulcast> (`origin`, HTTPS; rama base `main`).
-- **Flujo completo:** skill `flujo-github` (ramas, Conventional Commits, PRs con plantilla y prueba humana obligatoria, releases). Decisiones: ADR-005 y ADR-007.
+- **Flujo completo:** skill `flujo-github` (ramas, Conventional Commits, PRs con plantilla y prueba humana obligatoria, releases). Decisión: ADR-005 (actualizado 2026-12-16).
 - **Issues y tareas de agentes:** skills `gestionar-issues` y `tareas-agentes`; protocolo en `docs/operacion/issues-y-tareas-agentes.md` (ADR-006).
 - **Autenticación:** `gh auth status` (cuenta `ineedoritos`, credenciales en el keyring de Windows). Nunca guardar tokens en el repo.
 - **Fuera de git (`.gitignore`):** `EYM-20261216T210421Z-1-001/`, `data/`, `*.sqlite*`, `.venv/`, `node_modules/`, `.env`.

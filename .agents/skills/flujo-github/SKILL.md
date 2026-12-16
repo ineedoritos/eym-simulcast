@@ -8,7 +8,7 @@ description: "Ejecuta el flujo Git y GitHub de EYM SIMULCAST: ramas, commits con
 - **Repositorio:** <https://github.com/ineedoritos/eym-simulcast> (`origin`, HTTPS).
 - **Rama base:** `main` (protegida por convención: no se empuja directo).
 - **Cuenta autenticada:** `ineedoritos` vía `gh` (keyring). Verifica con `gh auth status`; si falla, pide al usuario que ejecute `gh auth login` y **nunca** le pidas ni pegues tokens en el chat.
-- **Fuente de comandos:** `docs/operacion/comandos.md` (sección GitHub). Decisiones de flujo: ADR-005 en `docs/arquitectura/decisiones.md`.
+- **Fuente de comandos:** `docs/operacion/comandos.md` (sección GitHub). Decisiones de flujo: ADR-005 (actualizado 2026-12-16) en `docs/arquitectura/decisiones.md`.
 
 ## Reglas no negociables
 
