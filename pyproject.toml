@@ -1,0 +1,15 @@
+[project]
+name = "eym-simulcast"
+version = "0.1.0"
+description = "Pipeline de extracción y base de conocimiento local para Electricidad y Magnetismo (EYM SIMULCAST)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pillow>=11.0",
+    "pydantic>=2.10",
+    "pymupdf>=2.1",
+    "pymupdf4llm>=2.1",
+]
+
+[tool.uv]
+package = false
