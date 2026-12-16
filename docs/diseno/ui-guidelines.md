@@ -1,19 +1,19 @@
 # Guías de UI (Escena B)
 
-> **Estado:** BORRADOR · Última actualización: 2026-12-16 · Marca y estilos se definen en la entrevista de `planear-web`.
+> **Estado:** vigente · Última actualización: 2026-12-16 · Confirmado en entrevista `planear-web`.
 
 ## Tono y personalidad
 - Claro, directo, cercano y académico sin ser rígido. Textos en español.
 
-## Marca (por definir)
-- **Logo / nombre visible:** EYM (por confirmar si "EYM SIMULCAST" o "EYM · Electricidad y Magnetismo").
-- **Colores:** por definir (propuesta: paleta clara con un color de acento, modo oscuro opcional).
+## Marca y tema visual
+- **Nombre visible:** EYM SIMULCAST (subtítulo opcional: *Electricidad y Magnetismo*).
+- **Paleta:** claro minimalista de estudio por defecto, con **toggle a modo oscuro** y acentos **azul / pizarra**.
 - **Tipografía:** sans legible para UI; KaTeX para matemática.
 
 ## Principios por defecto (vigentes hasta que se decida otra cosa)
 - **Mobile-first y accesible:** HTML semántico, foco visible, contraste suficiente, etiquetas en inputs, `alt` en figuras.
 - **Fórmulas con KaTeX:** `$...$` en línea, `$$...$$` en bloque; nunca mostrar LaTeX crudo si falla el render (mostrar aviso).
-- **Ejercicios:** enunciado siempre visible; solución **oculta** tras "Ver solución", revelada paso a paso (título + fórmula + explicación) y respuesta final destacada al final.
+- **Ejercicios:** enunciado siempre visible; solución **oculta** tras "Ver solución", revelada paso a paso (título + fórmula + explicación) y respuesta final destacada al final. Si no trae solución en la fuente, mostrar etiqueta *"Sin solución en la fuente"*.
 - **Figuras:** dentro del texto y en panel lateral; clic para ampliar (lightbox) con su pie.
 - **Estados explícitos** de carga, vacío y error en cada pantalla con datos.
 - **Progreso visible** en la barra lateral o cabecera de la lección.

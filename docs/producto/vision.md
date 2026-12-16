@@ -1,6 +1,6 @@
 # Visión del producto
 
-> **Estado:** vigente en lo esencial · Última actualización: 2026-12-16 · Detalles de la web por confirmar en la entrevista de `planear-web`.
+> **Estado:** vigente · Última actualización: 2026-12-16 · Entrevista `planear-web` cerrada.
 
 ## En una frase
 **EYM SIMULCAST** es una plataforma de estudio de **Electricidad y Magnetismo (EYM)** que convierte el material de la materia (libros, presentaciones, guías, discusiones, evaluaciones) en lecciones y ejercicios con soluciones paso a paso, renderizados con fórmulas y figuras.
@@ -23,7 +23,7 @@
 - Cada dato muestra su procedencia (documento, página, figura).
 
 ## Público
-- Principal: el estudiante autor del proyecto y compañeros de la materia. **Por confirmar** si será público general.
+- Principal: el estudiante autor del proyecto y compañeros de la materia, en entorno **local o red local** (sin cuentas de usuario).
 - Secundario: el agente de IA que consulta la base de conocimiento con muy pocos tokens.
 
 ## Principios
@@ -32,7 +32,7 @@
 3. Procedencia y validación de todo lo generado.
 4. Interfaz en español, mobile-first, enfocada en estudiar.
 
-## Preguntas abiertas
-- ¿Web pública con cuentas o uso personal/local?
-- ¿Quién puede añadir o editar lecciones y ejercicios?
-- Marca, colores y tono visual.
+## Decisiones cerradas (`planear-web`)
+- **Acceso y hosting:** uso personal y compañeros en local o red local, sin cuentas de usuario.
+- **Edición e ingesta:** solo el autor añade, edita o ingesta/scrapea material desde `/admin` (protegido con contraseña simple).
+- **Estilo:** claro minimalista de estudio con acentos azul/pizarra y opción de modo oscuro.

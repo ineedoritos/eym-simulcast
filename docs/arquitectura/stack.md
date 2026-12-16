@@ -1,6 +1,6 @@
 # Stack y arquitectura
 
-> **Estado:** decidido para la Escena A (corpus) · frontend de la Escena B por decidir · Última actualización: 2026-12-16
+> **Estado:** decidido para Escena A y Escena B · Última actualización: 2026-12-16
 
 ## Entorno real (restricciones)
 - Windows, AMD Ryzen 5 5500U (6c/12t), 19.3 GB RAM, **sin GPU NVIDIA**, ~18.7 GB libres en disco.
@@ -21,14 +21,14 @@
 | Evitar | torch/CUDA, Marker (licencia GPL/comercial y pesado), instalaciones grandes sin confirmar | Disco limitado |
 | Puente provisional | `pipeline/modo_texto.py` → `docs/corpus/texto/*.md` | Solo texto, sin figuras/OCR/LLM; ver ADR-007 |
 
-## Escena B — Web (por decidir en la entrevista)
-| Pieza | Estado |
+## Escena B — Web (decidido en `planear-web`)
+| Pieza | Elección |
 |---|---|
-| Backend/API | Propuesta base: **FastAPI + uvicorn** (`fastapi` por instalar) sirviendo `data/eym.sqlite` y `/media` estáticos |
-| Frontend | Por decidir: (a) HTML+JS vanilla con plantillas, (b) Vite+React/Vue, (c) Next.js/Astro. Debe renderizar KaTeX y Markdown y funcionar bien en móvil |
+| Backend/API | **FastAPI + uvicorn** sirviendo `data/eym.sqlite` (FTS5), `/media` estáticos y tareas de ingesta/scraping en segundo plano |
+| Frontend | **HTML + JS ligero (Jinja2 / HTMX)** servido desde FastAPI, sin build de Node separado |
 | Render de fórmulas | **KaTeX** (`$...$` en línea, `$$...$$` en bloque) |
-| Autenticación admin | Por decidir (sesión simple con contraseña en variable de entorno o proveedor OAuth) |
-| Hosting | Por decidir (local / red local / nube gratuita) |
+| Autenticación admin | Sesión simple con contraseña en variable de entorno (`EYM_ADMIN_PASSWORD`) para `/admin` |
+| Hosting | Local / red local (sin cuentas de usuario; progreso en `localStorage`) |
 
 ## Estructura de datos
 - Archivos: `data/raw/` (originales), `data/extracted/` (Markdown + imágenes + figuras), `data/units/` (unidades), `data/content/` (ejercicios JSON), `data/eym.sqlite` (índice).
