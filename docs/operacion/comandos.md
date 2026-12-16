@@ -1,6 +1,6 @@
 # Comandos y operación
 
-> **Estado:** PREVISTO · Última actualización: 2026-12-16 · Los scripts de `pipeline/` se implementan en la Fase 1 (ver `docs/plan/plan-maestro.md`); al crearlos, sustituir "previsto" por comandos reales.
+> **Estado:** parcial (GitHub configurado; pipeline y web previstos) · Última actualización: 2026-12-16 · Los scripts de `pipeline/` se implementan en la Fase 1 (ver `docs/plan/plan-maestro.md`); al crearlos, sustituir "previsto" por comandos reales.
 
 ## Entorno (verificado)
 - Python 3.12.5 · `uv` 0.13.1 · Node 26 · `sqlite3` CLI disponible (WinGet).
@@ -10,7 +10,8 @@
 ## Repositorio GitHub (configurado)
 
 - **URL:** <https://github.com/ineedoritos/eym-simulcast> (`origin`, HTTPS; rama base `main`).
-- **Flujo completo:** skill `flujo-github` (ramas, Conventional Commits, PRs, revisión, fusión, issues y releases). Decisión: ADR-005.
+- **Flujo completo:** skill `flujo-github` (ramas, Conventional Commits, PRs, revisión, fusión y releases). Decisión: ADR-005.
+- **Issues y tareas de agentes:** skills `gestionar-issues` y `tareas-agentes`; protocolo en `docs/operacion/issues-y-tareas-agentes.md` (ADR-006).
 - **Autenticación:** `gh auth status` (cuenta `ineedoritos`, credenciales en el keyring de Windows). Nunca guardar tokens en el repo.
 - **Fuera de git (`.gitignore`):** `EYM-20261216T210421Z-1-001/`, `data/`, `*.sqlite*`, `.venv/`, `node_modules/`, `.env`.
 
@@ -29,6 +30,27 @@ git switch main; git pull --ff-only origin main
 ```
 
 Plantilla de PR: `.github/pull_request_template.md`. Si no hay CI configurado, la verificación es manual y se indica en el PR.
+
+### Issues y Discussions (resumen)
+
+```powershell
+# Ver issues abiertas con sus bloqueos
+gh issue list --state open --label agente --json number,title,blockedBy,blocking,url
+gh issue view 12 --json number,title,state,issueType,labels,blockedBy,blocking,url
+
+# Crear una issue de agente (el cuerpo sigue la plantilla del doc de issues)
+gh issue create --title "..." --body-file issue.md --type Task --label agente --label "area:corpus"
+
+# Dependencia: la 20 queda bloqueada por la 12
+gh issue edit 20 --add-blocked-by 12
+
+# Discussions de tareas (categoría General; una por issue con label agente)
+gh discussion list --category "General" --json number,title,url,labels,closed
+gh discussion create --category "General" --title "[Tarea #12] ..." --body-file discusion.md --label agente
+gh discussion comment 12 --body "TOMO T1"
+```
+
+Detalle: `docs/operacion/issues-y-tareas-agentes.md`.
 
 ## Pipeline de corpus (Escena A) — previsto
 ```powershell

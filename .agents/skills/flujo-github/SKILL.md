@@ -18,7 +18,7 @@ description: "Ejecuta el flujo Git y GitHub de EYM SIMULCAST: ramas, commits con
 4. **Una rama = un cambio lógico.** No mezcles refactor o feature con documentación no relacionada.
 5. **No reescribas historia publicada.** Prohibido `git push --force` en `main` y en ramas compartidas. En tu propia rama de PR puedes usar `--force-with-lease` solo si nadie más la usa.
 6. **Antes de abrir el PR:** actualiza `docs/` según la skill `actualizar-contexto` y ejecuta pruebas si hay código (ver `docs/operacion/comandos.md`).
-7. **Fusión:** un PR se fusiona con **squash** cuando las comprobaciones pasan y el usuario lo aprobó o lo pidió como parte de la tarea. Si no lo pidió, deja el PR abierto y entrega el enlace.
+7. **Fusión:** un PR se fusiona con **squash** cuando las comprobaciones pasan y el usuario lo aprobó o lo pidió como parte de la tarea. Si no lo pidió, o si dijo que él revisará/aceptará el PR, **no lo fusiones**: déjalo abierto y entrega el enlace.
 
 ## Ramas
 
@@ -146,16 +146,16 @@ Alternativa sin reescribir la rama: `git merge origin/main` y resolver el merge.
 
 ## Issues
 
-Usa issues para bugs, ideas y seguimiento; no son obligatorios para cambios triviales.
+Para crear, desglosar o relacionar issues según el proyecto (tipos, etiquetas, criterios de aceptación, dependencias bloqueantes y vínculo con Discussions), usa las skills **`gestionar-issues`** y **`tareas-agentes`** y sigue `docs/operacion/issues-y-tareas-agentes.md`. Comandos básicos:
 
 ```powershell
-gh issue create --title "fix(pipeline): ..." --body "Descripción y pasos para reproducir"
-gh issue list --state open
-gh issue view 12
+gh issue list --state open --json number,title,state,blockedBy,blocking,url
+gh issue view 12 --json number,title,state,blockedBy,blocking,url
+gh issue edit 20 --add-blocked-by 12
 gh issue close 12 --comment "Resuelto en #13"
 ```
 
-En el cuerpo del PR escribe `Closes #12` para que GitHub lo cierre al fusionar.
+En el cuerpo del PR escribe `Closes #12` solo en el PR que completa los criterios de la issue; para PRs parciales usa `Refs #12`.
 
 ## Casos de error frecuentes
 
