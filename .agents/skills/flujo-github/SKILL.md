@@ -8,7 +8,7 @@ description: "Ejecuta el flujo Git y GitHub de EYM SIMULCAST: ramas, commits con
 - **Repositorio:** <https://github.com/ineedoritos/eym-simulcast> (`origin`, HTTPS).
 - **Rama base:** `main` (protegida por convención: no se empuja directo).
 - **Cuenta autenticada:** `ineedoritos` vía `gh` (keyring). Verifica con `gh auth status`; si falla, pide al usuario que ejecute `gh auth login` y **nunca** le pidas ni pegues tokens en el chat.
-- **Fuente de comandos:** `docs/operacion/comandos.md` (sección GitHub). Decisiones de flujo: ADR-005 en `docs/arquitectura/decisiones.md`.
+- **Fuente de comandos:** `docs/operacion/comandos.md` (sección GitHub). Decisiones de flujo: ADR-005 (actualizado 2026-12-16) en `docs/arquitectura/decisiones.md`.
 
 ## Reglas no negociables
 
@@ -18,7 +18,8 @@ description: "Ejecuta el flujo Git y GitHub de EYM SIMULCAST: ramas, commits con
 4. **Una rama = un cambio lógico.** No mezcles refactor o feature con documentación no relacionada.
 5. **No reescribas historia publicada.** Prohibido `git push --force` en `main` y en ramas compartidas. En tu propia rama de PR puedes usar `--force-with-lease` solo si nadie más la usa.
 6. **Antes de abrir el PR:** actualiza `docs/` según la skill `actualizar-contexto` y ejecuta pruebas si hay código (ver `docs/operacion/comandos.md`).
-7. **Fusión:** un PR se fusiona con **squash** cuando las comprobaciones pasan y el usuario lo aprobó o lo pidió como parte de la tarea. Si no lo pidió, o si dijo que él revisará/aceptará el PR, **no lo fusiones**: déjalo abierto y entrega el enlace.
+7. **Merge y Human in the loop:** ningún agente de IA hace merge a `main`, activa auto-merge, hace push directo a `main` ni aprueba PRs. Todo PR requiere **prueba humana (Human in the loop)**: una persona lo prueba o revisa, completa la sección `Prueba humana (Human in the loop)` de la plantilla del PR, lo aprueba y hace el merge (squash cuando corresponda). Los agentes **no** completan esa sección, no marcan sus casillas ni adjuntan evidencia. Si hay un push posterior al SHA probado, la prueba queda vencida y debe repetirse.
+8. **Plantilla de PR obligatoria:** el cuerpo de todo PR sigue `.github/pull_request_template.md` (secciones: Qué cambia · Verificaciones automáticas o de agente · Guion de prueba E2E · Prueba humana). Los agentes rellenan solo las tres primeras y dejan la sección humana con sus campos y casillas vacíos.
 
 ## Ramas
 
@@ -79,40 +80,53 @@ git commit -m "docs(agentes): añade skill de flujo Git y GitHub"
 # 6) Empujar la rama
 git push -u origin docs/flujo-github
 
-# 7) Abrir el PR (título en Conventional Commits)
+# 7) Abrir el PR (título en Conventional Commits) con la plantilla del repo
 $body = @'
 ## Qué cambia
 ...
-## Por qué
-...
-## Cómo se probó
-...
-## Checklist
-- [ ] `docs/` actualizado según `actualizar-contexto` (o no aplica)
-- [ ] Sin secretos, `data/`, corpus original ni binarios pesados
+
+## Verificaciones automáticas o de agente
+<!-- typecheck, lint, build u otras; indica también lo que NO se verificó. -->
+
+## Guion de prueba E2E
+<!-- Pasos y resultado esperado. -->
+
+## Prueba humana (Human in the loop)
+<!--
+SOLO LA COMPLETA UNA PERSONA. Los agentes de IA no deben escribir aquí, marcar casillas ni adjuntar evidencia.
+Si hay un push posterior al SHA probado, la prueba queda vencida y debe repetirse.
+-->
+
+- **Persona que probó:**
+- **Fecha:**
+- **SHA probado:**
+- **Entorno (dispositivo o navegador):**
+- **Resultado y evidencia (captura, video o notas):**
+
+- [ ] Probé o revisé personalmente este cambio sobre el SHA indicado.
+- [ ] El merge a `main` lo hará una persona.
 '@
 gh pr create --base main --head docs/flujo-github `
   --title "docs(agentes): añade skill de flujo Git y GitHub" --body $body
 
-# 8) Revisar estado / checks / diff
+# 8) Revisar estado / checks / diff (sin aprobar ni fusionar)
 gh pr checks --watch
 gh pr view --web
 
-# 9) Fusionar cuando corresponda (squash + borrar rama remota)
-gh pr merge --squash --delete-branch
-
-# 10) Sincronizar y limpiar
-git switch main
-git pull --ff-only origin main
-git branch -d docs/flujo-github
+# 9) La fusión la hace una persona tras completar la prueba humana.
+#    Los agentes no ejecutan `gh pr merge`, no aprueban ni activan auto-merge.
 ```
+
+> La sección `Prueba humana (Human in the loop)` se copia tal cual de `.github/pull_request_template.md` y se deja **vacía** (campos en blanco y casillas sin marcar). El merge a `main` lo hará una persona.
 
 ## Buen PR
 
 - **Tamaño:** pequeño y revisable; un solo tema. Si supera ~400 líneas de lógica, divide.
 - **Título:** Conventional Commits (será el mensaje del squash).
-- **Plantilla:** `.github/pull_request_template.md` (Qué cambia / Por qué / Cómo se probó / Checklist).
-- **Evidencia:** comandos o pruebas ejecutadas; si solo es documentación, indícalo.
+- **Plantilla:** `.github/pull_request_template.md` (Qué cambia / Verificaciones automáticas o de agente / Guion de prueba E2E / Prueba humana). Rellena solo las tres primeras secciones.
+- **Evidencia:** comandos o pruebas ejecutadas en `Verificaciones automáticas o de agente`; indica también lo que NO se verificó. Si solo es documentación, indícalo.
+- **Guion de prueba E2E:** pasos concretos y resultado esperado para que una persona pueda probar el cambio.
+- **Prueba humana:** la completa solo una persona; el agente no escribe ahí, no marca casillas ni adjunta evidencia.
 - **Contexto:** enlaza issue con `Closes #N` si existe; enlaza docs afectados.
 - **Sin ruido:** no reformatees archivos ajenos al cambio.
 
@@ -181,4 +195,4 @@ Al terminar, informa al usuario:
 
 - Rama y PR (URL) o commit si es un caso excepcional.
 - Qué se probó y qué quedó pendiente.
-- Si el PR quedó abierto o fusionado (y en qué commit).
+- Que el PR queda abierto pendiente de la prueba humana y del merge por una persona (nunca indicar que se fusionó si no fue así).

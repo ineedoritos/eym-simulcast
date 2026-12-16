@@ -10,7 +10,7 @@
 ## Repositorio GitHub (configurado)
 
 - **URL:** <https://github.com/ineedoritos/eym-simulcast> (`origin`, HTTPS; rama base `main`).
-- **Flujo completo:** skill `flujo-github` (ramas, Conventional Commits, PRs, revisión, fusión y releases). Decisión: ADR-005.
+- **Flujo completo:** skill `flujo-github` (ramas, Conventional Commits, PRs con plantilla y prueba humana obligatoria, releases). Decisión: ADR-005 (actualizado 2026-12-16).
 - **Issues y tareas de agentes:** skills `gestionar-issues` y `tareas-agentes`; protocolo en `docs/operacion/issues-y-tareas-agentes.md` (ADR-006).
 - **Autenticación:** `gh auth status` (cuenta `ineedoritos`, credenciales en el keyring de Windows). Nunca guardar tokens en el repo.
 - **Fuera de git (`.gitignore`):** `EYM-20261216T210421Z-1-001/`, `data/`, `*.sqlite*`, `.venv/`, `node_modules/`, `.env`.
@@ -23,13 +23,16 @@ git switch -c docs/mi-cambio
 git add <archivos>
 git commit -m "docs(agentes): describe el cambio"
 git push -u origin docs/mi-cambio
-gh pr create --base main --title "docs(agentes): describe el cambio" --body "Qué cambia / Por qué / Cómo se probó"
+# cuerpo del PR con la plantilla: Qué cambia / Verificaciones automáticas o de agente /
+# Guion de prueba E2E / Prueba humana (esta última se deja vacía para la persona)
+gh pr create --base main --title "docs(agentes): describe el cambio" --body-file pr.md
 gh pr checks --watch
-gh pr merge --squash --delete-branch
+# El merge lo hace una persona después de completar la prueba humana:
+# gh pr merge --squash --delete-branch
 git switch main; git pull --ff-only origin main
 ```
 
-Plantilla de PR: `.github/pull_request_template.md`. Si no hay CI configurado, la verificación es manual y se indica en el PR.
+Plantilla de PR: `.github/pull_request_template.md`. Todo PR debe usar sus cuatro secciones; los agentes rellenan solo las tres primeras y dejan `Prueba humana (Human in the loop)` vacía (sin campos, sin casillas marcadas y sin evidencia). Ningún agente hace merge a `main`, activa auto-merge, hace push directo a `main` ni aprueba PRs; si hay un push posterior al SHA probado, la prueba humana queda vencida y debe repetirse. Si no hay CI configurado, la verificación es manual y se indica en el PR.
 
 ### Issues y Discussions (resumen)
 

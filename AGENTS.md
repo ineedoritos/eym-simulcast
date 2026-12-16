@@ -14,7 +14,7 @@ Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`
 3. Si una tarea cambia una decisión, actualiza `docs/` en el mismo turno con la skill **`actualizar-contexto`**.
 4. Para cualquier trabajo sobre documentos del corpus (PDF, diapositivas, escaneos, ejercicios) sigue la skill **`ingerir-corpus`** y la regla `optimizacion-tokens`: **el agente nunca lee PDFs crudos**.
 5. Responde en **español**, claro y sin relleno. No avances en fases que necesiten decisión del usuario sin confirmarla.
-6. Todo cambio versionado sigue la skill **`flujo-github`**: rama corta, Conventional Commits y Pull Request. Nunca se suben secretos, `data/` ni el corpus original.
+6. Todo cambio versionado sigue la skill **`flujo-github`**: rama corta, Conventional Commits y Pull Request con la plantilla del repo (incluida la sección **Prueba humana (Human in the loop)**, que solo completa una persona). Ningún agente hace merge a `main`; todo PR requiere prueba humana antes del merge. Nunca se suben secretos, `data/` ni el corpus original.
 7. Las issues y tareas de agentes se planifican con **`gestionar-issues`** y **`tareas-agentes`**: dependencias nativas (`blocked by`), Discussions públicas y confirmación del plan antes de crear.
 
 ## Mapa rápido
