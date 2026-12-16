@@ -40,3 +40,10 @@ Cada decisión importante o difícil de revertir se añade al final con este for
 - **Contexto:** leer PDFs crudos o libros completos en el chat agota el contexto y encarece el proyecto; además el usuario pidió expresamente optimizar tokens.
 - **Decisión:** todo acceso del agente al corpus pasa por el ledger, manifiestos compactos, el CLI `kb.py` o fragmentos acotados. El LLM solo puede usarse en la etapa 4 (separar enunciados/soluciones) sobre lotes ya recortados (≤ ~6 000 tokens de entrada), con salida JSON validada y caché en `data/llm_cache/`.
 - **Consecuencias:** costo casi nulo y comportamiento reproducible; los casos que la heurística no resuelva quedan `revisar` hasta que se decida usar LLM.
+
+## ADR-005 — Documentación y código versionados en GitHub con Pull Requests
+- **Fecha:** 2026-12-16
+- **Estado:** aceptada
+- **Contexto:** el proyecto necesitaba respaldo remoto, historial trazable y una forma de trabajar portable entre sesiones/máquinas; el repositorio público `ineedoritos/eym-simulcast` ya existe y el material del curso no debe publicarse.
+- **Decisión:** usar `ineedoritos/eym-simulcast` (rama base `main`) como fuente versionada de documentos y código. Los cambios normales van en ramas cortas (`docs/`, `feat/`, `fix/`, `refactor/`, `test/`, `chore/`) con Conventional Commits, plantilla de PR y fusión por squash; el agente sigue la skill `flujo-github`. El corpus original, `data/`, secretos y entornos quedan excluidos por `.gitignore` y `.gitattributes` normaliza finales de línea.
+- **Consecuencias:** historial revisable y respaldo remoto; se gana contexto compartido entre herramientas. Exige disciplina de ramas/PRs y verificar siempre que no se cuelen PDFs, datos derivados ni credenciales. CI y protección de rama en GitHub quedan como mejoras posteriores.

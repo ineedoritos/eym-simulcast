@@ -22,6 +22,16 @@ Flujo típico: `AGENTS.md` → skill `contexto-proyecto` → lee los 3 docs núc
 | `seguridad.md` | `model_decision` | Secretos, material con derechos de autor, rutas admin. |
 | `frontend-convenciones.md` | `glob` | Al tocar archivos de interfaz (Escena B). |
 
+## Skills activas
+
+| Skill | Cuándo se usa |
+|---|---|
+| `contexto-proyecto` | Siempre al empezar una tarea del proyecto. |
+| `ingerir-corpus` | Procesar o incorporar material del corpus (Escena A). |
+| `planear-web` | Planear la web de estudio (Escena B). |
+| `flujo-github` | Ramas, commits, PRs, issues y releases en GitHub. |
+| `actualizar-contexto` | Al cerrar una tarea que cambia decisiones o docs. |
+
 ## Por qué funciona en Antigravity
 
 - Antigravity relee reglas y skills **antes de cada turno**: un archivo nuevo o editado aplica en el siguiente mensaje, sin reiniciar.

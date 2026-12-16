@@ -18,6 +18,8 @@ Objetivo: que la siguiente sesión (o el siguiente agente) entienda el proyecto 
 | Tecnología, proveedor, integración o estructura | `docs/arquitectura/stack.md` + ADR en `docs/arquitectura/decisiones.md` |
 | Pantalla, ruta, acción o estado nuevo | `docs/diseno/paginas.md` y/o `docs/diseno/ui-guidelines.md` |
 | Script, comando, entorno o despliegue | `docs/operacion/comandos.md` |
+| Flujo Git/GitHub, ramas, PRs, issues o plantillas | `docs/operacion/comandos.md` + ADR en `docs/arquitectura/decisiones.md` |
+| Skill, regla o convención de agentes | `docs/gestion-del-contexto.md` (y `AGENTS.md` si cambia el router) |
 | Fase, hito o criterio de aceptación | `docs/plan/plan-maestro.md` + línea "Estado actual" de `AGENTS.md` |
 
 ## Procedimiento

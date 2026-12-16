@@ -5,7 +5,13 @@ Proyecto de **Electricidad y Magnetismo (EYM)** de la Universidad Don Bosco, con
 - **Escena A — Corpus:** extracción local y barata (casi 0 tokens de LLM) de presentaciones, clases, guías de laboratorio, rúbricas, discusiones, evaluaciones, fotos y futuros libros de 700–900 pp hacia Markdown + LaTeX + figuras + JSON + SQLite/FTS5.
 - **Escena B — Web:** plataforma de estudio para ver lecciones con fórmulas (KaTeX), figuras ampliables y ejercicios con soluciones paso a paso, además de añadir contenido.
 
-Estado actual: **documentación, inventario y arquitectura listos; sin código todavía**. Siguiente paso: Fase 1 del plan (pipeline base del corpus).
+Estado actual: **documentación, inventario y arquitectura listos y versionados en GitHub; sin código todavía**. Siguiente paso: Fase 1 del plan (pipeline base del corpus).
+
+## Repositorio
+
+- GitHub: [ineedoritos/eym-simulcast](https://github.com/ineedoritos/eym-simulcast) (público, rama base `main`).
+- Flujo de trabajo (ramas, Conventional Commits, Pull Requests, issues): skill `flujo-github` y `docs/operacion/comandos.md`.
+- El corpus original (`EYM-20261216T210421Z-1-001/`), `data/`, secretos y entornos están en `.gitignore`: **no se suben** al repositorio.
 
 ## Para el agente
 
@@ -20,7 +26,8 @@ Estado actual: **documentación, inventario y arquitectura listos; sin código t
 2. Invoca `/contexto-proyecto` para cargar el contexto.
 3. Para procesar material del corpus, usa `/ingerir-corpus`.
 4. Para planear la web de estudio, usa `/planear-web`.
-5. Al cerrar una tarea, pide "actualiza el contexto" (skill `actualizar-contexto`).
+5. Para ramas, commits y Pull Requests, usa `/flujo-github`.
+6. Al cerrar una tarea, pide "actualiza el contexto" (skill `actualizar-contexto`).
 
 ## Material fuente
 

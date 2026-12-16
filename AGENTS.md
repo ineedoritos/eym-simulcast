@@ -5,7 +5,7 @@ Proyecto de **Electricidad y Magnetismo (EYM)** (Universidad Don Bosco). Dos esc
 - **Escena A — Corpus:** convertir libros (700–900 pp), presentaciones, guías, rúbricas, discusiones, evaluaciones y fotos en Markdown + LaTeX + figuras + JSON de lecciones/ejercicios, con **extracción local y casi cero tokens de LLM**. Ver `docs/corpus/`.
 - **Escena B — Web:** plataforma de estudio para ver lecciones con fórmulas (KaTeX), resolver ejercicios con soluciones paso a paso y añadir contenido. Ver `docs/diseno/` y `docs/producto/`.
 
-Estado actual: **documentación y arquitectura listas; sin código todavía**.
+Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`ineedoritos/eym-simulcast`); sin código todavía**.
 
 ## Regla de oro
 
@@ -14,6 +14,7 @@ Estado actual: **documentación y arquitectura listas; sin código todavía**.
 3. Si una tarea cambia una decisión, actualiza `docs/` en el mismo turno con la skill **`actualizar-contexto`**.
 4. Para cualquier trabajo sobre documentos del corpus (PDF, diapositivas, escaneos, ejercicios) sigue la skill **`ingerir-corpus`** y la regla `optimizacion-tokens`: **el agente nunca lee PDFs crudos**.
 5. Responde en **español**, claro y sin relleno. No avances en fases que necesiten decisión del usuario sin confirmarla.
+6. Todo cambio versionado sigue la skill **`flujo-github`**: rama corta, Conventional Commits y Pull Request. Nunca se suben secretos, `data/` ni el corpus original.
 
 ## Mapa rápido
 
@@ -22,6 +23,7 @@ Estado actual: **documentación y arquitectura listas; sin código todavía**.
 | Retomar contexto o hacer cualquier cambio | `contexto-proyecto` | Núcleo + docs del área |
 | Ingerir/extraer material del corpus | `ingerir-corpus` | `docs/corpus/arquitectura-extraccion.md`, `inventario.md`, `progreso.md`, `esquema-contenido.md` |
 | Planear la web de estudio | `planear-web` | Todos los docs de producto/diseño y corpus |
+| Trabajar con Git/GitHub: ramas, commits, PRs, issues, releases | `flujo-github` | `docs/operacion/comandos.md` (sección GitHub) + ADR-005 |
 | Cerrar una tarea y dejar el contexto al día | `actualizar-contexto` | Doc afectado + plan maestro |
 
 ## Estructura
@@ -31,6 +33,7 @@ Estado actual: **documentación y arquitectura listas; sin código todavía**.
   - `docs/producto/`, `docs/arquitectura/`, `docs/diseno/`, `docs/operacion/`, `docs/plan/`.
 - `.agents/rules/` → restricciones que Antigravity activa solo según `trigger` (`always_on`, `model_decision`, `glob`).
 - `.agents/skills/` → procedimientos que el agente carga cuando la tarea coincide.
+- `.github/` → plantilla de Pull Request y, más adelante, workflows de CI.
 - `EYM-20261216T210421Z-1-001/EYM/` → material fuente original (72 PDFs + 4 JPEG); **solo lectura**.
 - `arquitectura_de_extracci_n_base_de_datos_y_web_de_lecciones_de_f_sica.md` → documento base resumido del usuario; referencia histórica. La versión operativa es `docs/corpus/arquitectura-extraccion.md`.
 - `docs/gestion-del-contexto.md` → cómo funciona y se mantiene este sistema.
@@ -40,4 +43,5 @@ Estado actual: **documentación y arquitectura listas; sin código todavía**.
 - `contexto-proyecto` — protocolo de lectura antes de actuar.
 - `ingerir-corpus` — pipeline de extracción de principio a fin (escena A).
 - `planear-web` — entrevista y planificación de la plataforma (escena B).
+- `flujo-github` — ramas, Conventional Commits, Pull Requests, revisión, issues y releases.
 - `actualizar-contexto` — sincronizar docs tras decisiones o cambios.
