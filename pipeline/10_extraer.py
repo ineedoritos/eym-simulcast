@@ -294,7 +294,7 @@ def extraer_figuras_raster(
         if xref in seen_xrefs:
             continue
         seen_xrefs.add(xref)
-        if width < MIN_FIGURA_PX or height < MIN_FIGURA_PX:
+        if (width < MIN_FIGURA_PX and height < MIN_FIGURA_PX) or width < 24 or height < 24:
             continue
 
         pix: pymupdf.Pixmap | None = None
@@ -309,7 +309,7 @@ def extraer_figuras_raster(
                 pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
             elif pix.n - pix.alpha > 3:
                 pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
-            if pix.width < MIN_FIGURA_PX or pix.height < MIN_FIGURA_PX:
+            if (pix.width < MIN_FIGURA_PX and pix.height < MIN_FIGURA_PX) or pix.width < 24 or pix.height < 24:
                 continue
             png_bytes = pix.tobytes("png")
             real_w, real_h = pix.width, pix.height
@@ -495,6 +495,69 @@ def extraer_figuras_vectoriales(
     return figuras
 
 
+def _intercalar_figuras_en_markdown(
+    texto_md: str,
+    figuras_pag: list[dict[str, Any]],
+    bloques_texto: list[tuple[pymupdf.Rect, str]],
+) -> str:
+    """Inserta cada figura en el lugar del Markdown correspondiente a su posición vertical."""
+    if not figuras_pag:
+        return texto_md
+    if not texto_md.strip():
+        return "\n\n".join(
+            f"![{fig.get('caption', '')}]({fig['file']})" for fig in figuras_pag
+        )
+
+    bloques_ord = sorted(bloques_texto, key=lambda item: (item[0].y0, item[0].x0))
+    figs_ord = sorted(figuras_pag, key=lambda f: (f["bbox"][1], f["bbox"][0]))
+    lineas = texto_md.splitlines()
+    inserciones_despues_de: dict[int, list[str]] = {}
+    al_inicio: list[str] = []
+    al_final: list[str] = []
+
+    for fig in figs_ord:
+        marcador = f"![{fig.get('caption', '')}]({fig['file']})"
+        fig_y0 = float(fig["bbox"][1])
+        anteriores = [item for item in bloques_ord if item[0].y0 <= fig_y0 + 12.0]
+        if not anteriores:
+            al_inicio.append(marcador)
+            continue
+
+        texto_ancla = anteriores[-1][1]
+        palabras = [w.strip(".,;:()[]*") for w in texto_ancla.split() if len(w.strip(".,;:()[]*")) >= 3]
+        idx_encontrado = -1
+        for k in range(min(4, len(palabras)), 0, -1):
+            sub_palabras = palabras[-k:]
+            for idx_l, linea in enumerate(lineas):
+                linea_low = linea.lower()
+                if all(p.lower() in linea_low for p in sub_palabras):
+                    idx_encontrado = idx_l
+                    break
+            if idx_encontrado != -1:
+                break
+
+        if idx_encontrado != -1:
+            inserciones_despues_de.setdefault(idx_encontrado, []).append(marcador)
+        else:
+            al_final.append(marcador)
+
+    resultado: list[str] = []
+    if al_inicio:
+        resultado.extend(al_inicio)
+        resultado.append("")
+    for idx_l, linea in enumerate(lineas):
+        resultado.append(linea)
+        if idx_l in inserciones_despues_de:
+            resultado.append("")
+            resultado.extend(inserciones_despues_de[idx_l])
+            resultado.append("")
+    if al_final:
+        resultado.append("")
+        resultado.extend(al_final)
+
+    return _limpiar_texto_md("\n".join(resultado))
+
+
 def reconstruir_doc_md(
     total_pages: int,
     pages_dir: Path,
@@ -509,8 +572,9 @@ def reconstruir_doc_md(
         if texto:
             partes.append(texto)
         for fig in figuras_por_pagina.get(page_num, []):
-            caption = fig.get("caption", "")
-            partes.append(f"![{caption}]({fig['file']})")
+            if fig["file"] not in texto:
+                caption = fig.get("caption", "")
+                partes.append(f"![{caption}]({fig['file']})")
         secciones.append("\n\n".join(partes))
     return "\n\n".join(secciones).strip() + "\n"
 
@@ -850,7 +914,10 @@ def extraer_documento_nivel0(
             for idx, fig in enumerate(figs_pag, start=1):
                 fig["id"] = f"{slug}:fig:{page_num}:{idx}"
 
-            escribir_texto(page_file, texto_md + ("\n" if texto_md else ""))
+            texto_con_figuras = _intercalar_figuras_en_markdown(
+                texto_md, figs_pag, bloques_texto
+            )
+            escribir_texto(page_file, texto_con_figuras + ("\n" if texto_con_figuras else ""))
             figuras_por_pagina[page_num] = figs_pag
             pages_state[page_key] = {
                 "nivel": res_pag["nivel"],

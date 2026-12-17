@@ -123,7 +123,7 @@ def test_extraccion_nivel0_figuras_filtro_y_cache(tmp_path: Path, monkeypatch) -
     assert "raster" in kinds
     assert "vector" in kinds
     for fig in figs:
-        assert fig["width"] >= 120 and fig["height"] >= 120
+        assert fig["width"] >= 120 or fig["height"] >= 120
         assert (out_dir / fig["file"]).is_file()
 
     raster_figs = [f for f in figs if f["kind"] == "raster"]
