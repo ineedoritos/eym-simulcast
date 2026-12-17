@@ -7,6 +7,7 @@ data/
 
 # Entornos y dependencias
 .venv/
+.venv-nivel1/
 .pytest_cache/
 __pycache__/
 *.pyc

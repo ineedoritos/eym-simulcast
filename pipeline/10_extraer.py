@@ -43,8 +43,10 @@ from pipeline.comun import (
     normalizar_documento,
     resolver_ruta,
 )
+from pipeline.marker_adapter import extraer_pagina_marker, localizar_marker_single
+from pipeline.verificador import evaluar_legibilidad
 
-EXTRACTOR_VERSION = "0.2.0-nivel0-markitdown"
+EXTRACTOR_VERSION = "0.3.0-mix-marker"
 MIN_FIGURA_PX = 120
 VECTOR_DPI = 150
 VECTOR_MARGEN_AGRUPAR = 20.0
@@ -495,17 +497,176 @@ def _limpiar_directorio(ruta: Path) -> None:
             item.unlink()
 
 
+def _generar_rescate_nivel3(
+    pdf_doc: pymupdf.Document,
+    slug: str,
+    out_dir: Path,
+    paginas_fallidas: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Genera PNGs, PDF combinado y manifiesto para páginas ilegibles (Nivel 3)."""
+    rescate_json = out_dir / "revisar_nivel3.json"
+    rescate_pdf = out_dir / "revisar_manual.pdf"
+    rescate_pages_dir = out_dir / "revisar_pages"
+
+    if not paginas_fallidas:
+        if rescate_json.is_file():
+            rescate_json.unlink()
+        if rescate_pdf.is_file():
+            rescate_pdf.unlink()
+        _limpiar_directorio(rescate_pages_dir)
+        return None
+
+    rescate_pages_dir.mkdir(parents=True, exist_ok=True)
+    _limpiar_directorio(rescate_pages_dir)
+
+    pdf_rescate = pymupdf.open()
+    entradas: list[dict[str, Any]] = []
+    try:
+        for item in paginas_fallidas:
+            page_num = int(item["page"])
+            page_idx = page_num - 1
+            page = pdf_doc[page_idx]
+            pix = page.get_pixmap(dpi=200, colorspace=pymupdf.csRGB)
+            png_rel = f"revisar_pages/p{page_num:04d}.png"
+            pix.save(out_dir / png_rel)
+            pdf_rescate.insert_pdf(pdf_doc, from_page=page_idx, to_page=page_idx)
+            entradas.append(
+                {
+                    "page": page_num,
+                    "motivos": item["motivos"],
+                    "puntaje": item["puntaje"],
+                    "image": png_rel,
+                }
+            )
+        pdf_rescate.save(rescate_pdf)
+    finally:
+        pdf_rescate.close()
+
+    manifiesto = {
+        "slug": slug,
+        "total_paginas_revisar": len(entradas),
+        "pdf_manual": "revisar_manual.pdf",
+        "instruccion": "Transcribir manualmente o con Nivel 3 (visión) y regenerar.",
+        "paginas": entradas,
+    }
+    escribir_json(rescate_json, manifiesto)
+    return manifiesto
+
+
+def _extraer_con_estrategia(
+    pdf_doc: pymupdf.Document,
+    raw_path: Path,
+    page: pymupdf.Page,
+    page_idx: int,
+    *,
+    doc_kind: str,
+    doc_clase: str,
+    estrategia: str,
+    marker_mode: str,
+    markitdown_client: MarkItDown | None,
+    repo_root: Path,
+) -> dict[str, Any]:
+    """Ejecuta la estrategia ``mix``, ``marker`` o ``nivel0`` sobre una página."""
+    texto_pdf_normal = page.get_text("text") or ""
+    tiene_visual = bool(page.get_images(full=False) or page.get_drawings())
+    marker_disp = localizar_marker_single(repo_root=repo_root) is not None
+
+    if estrategia == "marker" and marker_disp:
+        texto_mk = extraer_pagina_marker(
+            raw_path, page_idx, mode=marker_mode, repo_root=repo_root
+        )
+        if texto_mk:
+            verif_mk = evaluar_legibilidad(
+                texto_mk,
+                texto_pdf_normal=texto_pdf_normal,
+                tiene_contenido_visual=tiene_visual,
+            )
+            if verif_mk["entendible"]:
+                return {
+                    "texto_md": _limpiar_texto_md(texto_mk),
+                    "estado": "ok",
+                    "nivel": 1,
+                    "extractor": "marker",
+                    "table_extractor": "marker",
+                    "needs_formula": detectar_needs_formula(page, texto_mk),
+                    "legibilidad": verif_mk,
+                    "requiere_nivel3": False,
+                }
+
+    texto_n0, estado_n0, table_ext = extraer_texto_nivel0(
+        pdf_doc,
+        page,
+        page_idx,
+        kind=doc_kind,
+        markitdown_client=markitdown_client,
+    )
+    needs_formula = detectar_needs_formula(page, texto_n0)
+    verif_n0 = evaluar_legibilidad(
+        texto_n0,
+        texto_pdf_normal=texto_pdf_normal,
+        tiene_contenido_visual=tiene_visual,
+    )
+
+    debe_escalar_marker = (
+        estrategia in ("mix", "marker")
+        and marker_disp
+        and (
+            not verif_n0["entendible"]
+            or needs_formula
+            or doc_clase in ("diapositiva_visual", "escaneado", "mixto")
+        )
+    )
+
+    if debe_escalar_marker:
+        texto_marker = extraer_pagina_marker(
+            raw_path, page_idx, mode=marker_mode, repo_root=repo_root
+        )
+        if texto_marker:
+            verif_marker = evaluar_legibilidad(
+                texto_marker,
+                texto_pdf_normal=texto_pdf_normal,
+                tiene_contenido_visual=tiene_visual,
+            )
+            if verif_marker["entendible"] or not verif_n0["entendible"]:
+                estado_final = "ok" if verif_marker["entendible"] else "revisar"
+                return {
+                    "texto_md": _limpiar_texto_md(texto_marker),
+                    "estado": estado_final,
+                    "nivel": 1,
+                    "extractor": "marker",
+                    "table_extractor": "marker" if table_ext == "none" else table_ext,
+                    "needs_formula": needs_formula or detectar_needs_formula(page, texto_marker),
+                    "legibilidad": verif_marker,
+                    "requiere_nivel3": not verif_marker["entendible"],
+                }
+
+    estado_final = estado_n0 if verif_n0["entendible"] else "revisar"
+    return {
+        "texto_md": texto_n0,
+        "estado": estado_final,
+        "nivel": 0,
+        "extractor": "markitdown" if table_ext == "markitdown" else "pymupdf4llm",
+        "table_extractor": table_ext,
+        "needs_formula": needs_formula,
+        "legibilidad": verif_n0,
+        "requiere_nivel3": not verif_n0["entendible"],
+    }
+
+
 def extraer_documento_nivel0(
     doc: dict[str, Any],
     *,
     repo_root: Path = REPO_ROOT,
     extracted_root: Path | None = None,
     forzar: bool = False,
+    estrategia: str = "nivel0",
+    marker_mode: str = "fast",
 ) -> dict[str, Any]:
-    """Ejecuta la normalización y extracción nivel 0 para un documento."""
+    """Ejecuta la normalización y extracción para un documento según ``estrategia``."""
     slug = doc["slug"]
     clase = doc.get("clase", "")
-    if clase != "digital_texto":
+    clases_pdf = {"digital_texto", "diapositiva_visual", "escaneado", "mixto"}
+    if clase not in clases_pdf or (estrategia == "nivel0" and clase != "digital_texto"):
         return {
             "slug": slug,
             "estado": "omitido_nivel",
@@ -514,6 +675,7 @@ def extraer_documento_nivel0(
             "pages_procesadas": 0,
             "pages_cache": 0,
             "figures": 0,
+            "requiere_nivel3": 0,
         }
 
     _, raw_path = normalizar_documento(doc, repo_root=repo_root)
@@ -539,6 +701,7 @@ def extraer_documento_nivel0(
         cache_valida = (
             state_prev.get("hash") == doc_hash
             and state_prev.get("extractor_version") == EXTRACTOR_VERSION
+            and state_prev.get("estrategia", "nivel0") == estrategia
         )
 
     if not cache_valida:
@@ -586,6 +749,7 @@ def extraer_documento_nivel0(
         prev_pages = state_prev.get("pages", {})
         markitdown_client = MarkItDown()
         doc_kind = str(doc.get("kind", ""))
+        paginas_fallidas: list[dict[str, Any]] = []
 
         for page_idx in range(total_pages):
             page_num = page_idx + 1
@@ -605,14 +769,19 @@ def extraer_documento_nivel0(
                 continue
 
             page = pdf_doc[page_idx]
-            texto_md, estado_pag, table_extractor = extraer_texto_nivel0(
+            res_pag = _extraer_con_estrategia(
                 pdf_doc,
+                raw_path,
                 page,
                 page_idx,
-                kind=doc_kind,
+                doc_kind=doc_kind,
+                doc_clase=clase,
+                estrategia=estrategia,
+                marker_mode=marker_mode,
                 markitdown_client=markitdown_client,
+                repo_root=repo_root,
             )
-            needs_formula = detectar_needs_formula(page, texto_md)
+            texto_md = res_pag["texto_md"]
             bloques_texto = _bloques_texto_pagina(page)
 
             figs_raster = extraer_figuras_raster(
@@ -635,15 +804,29 @@ def extraer_documento_nivel0(
             escribir_texto(page_file, texto_md + ("\n" if texto_md else ""))
             figuras_por_pagina[page_num] = figs_pag
             pages_state[page_key] = {
-                "nivel": 0,
-                "estado": estado_pag,
+                "nivel": res_pag["nivel"],
+                "estado": res_pag["estado"],
                 "chars": len(texto_md),
-                "needs_formula": needs_formula,
-                "table_extractor": table_extractor,
+                "needs_formula": res_pag["needs_formula"],
+                "extractor": res_pag["extractor"],
+                "table_extractor": res_pag["table_extractor"],
+                "legibilidad": res_pag["legibilidad"],
+                "requiere_nivel3": res_pag["requiere_nivel3"],
                 "figures_count": len(figs_pag),
                 "markdown_file": f"pages/p{page_num:04d}.md",
             }
+            if res_pag["requiere_nivel3"]:
+                paginas_fallidas.append(
+                    {
+                        "page": page_num,
+                        "motivos": res_pag["legibilidad"]["motivos"],
+                        "puntaje": res_pag["legibilidad"]["puntaje"],
+                    }
+                )
             pages_procesadas += 1
+
+        if pages_procesadas > 0:
+            _generar_rescate_nivel3(pdf_doc, slug, out_dir, paginas_fallidas)
     finally:
         pdf_doc.close()
 
@@ -670,6 +853,7 @@ def extraer_documento_nivel0(
         "slug": slug,
         "hash": doc_hash,
         "extractor_version": EXTRACTOR_VERSION,
+        "estrategia": estrategia,
         "estado": estado_doc,
         "pages": pages_state,
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -677,6 +861,7 @@ def extraer_documento_nivel0(
     if pages_procesadas > 0 or not state_path.is_file():
         escribir_json(state_path, estado_final)
 
+    n_nivel3 = sum(1 for info in pages_state.values() if info.get("requiere_nivel3"))
     return {
         "slug": slug,
         "estado": estado_doc,
@@ -684,6 +869,7 @@ def extraer_documento_nivel0(
         "pages_procesadas": pages_procesadas,
         "pages_cache": pages_cache,
         "figures": len(todas_figuras),
+        "requiere_nivel3": n_nivel3,
         "out_dir": str(out_dir),
     }
 
@@ -748,6 +934,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Solo copia los documentos únicos seleccionados a data/raw/.",
     )
     parser.add_argument(
+        "--estrategia",
+        choices=["mix", "marker", "nivel0"],
+        default="mix",
+        help="Estrategia de extracción: mix (nivel0 + Marker si hace falta), marker o nivel0.",
+    )
+    parser.add_argument(
+        "--marker-mode",
+        choices=["fast", "balanced", "accurate", "no_ocr"],
+        default="fast",
+        help="Modo de datalab-to/marker en .venv-nivel1 (por defecto fast en CPU).",
+    )
+    parser.add_argument(
         "--forzar",
         action="store_true",
         help="Ignora la caché por hash/versión y reprocesa todas las páginas.",
@@ -806,6 +1004,8 @@ def main(argv: list[str] | None = None) -> int:
             repo_root=REPO_ROOT,
             extracted_root=EXTRACTED_DIR,
             forzar=args.forzar,
+            estrategia=args.estrategia,
+            marker_mode=args.marker_mode,
         )
         estado = res["estado"]
         if estado == "omitido_nivel":
@@ -821,10 +1021,13 @@ def main(argv: list[str] | None = None) -> int:
         if doc.get("estado") != estado:
             doc["estado"] = estado
             catalogo_cambiado = True
+        aviso_n3 = ""
+        if res.get("requiere_nivel3", 0) > 0:
+            aviso_n3 = f" [AVISO Nivel 3: {res['requiere_nivel3']} pág(s) -> revisar_manual.pdf]"
         print(
             f"- {res['slug']}: estado={estado} págs={res['pages_total']} "
             f"(nuevas={res['pages_procesadas']}, caché={res['pages_cache']}) "
-            f"figuras={res['figures']} -> {res.get('out_dir', '')}"
+            f"figuras={res['figures']}{aviso_n3} -> {res.get('out_dir', '')}"
         )
 
     if catalogo_cambiado:
