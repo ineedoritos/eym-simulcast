@@ -4,19 +4,23 @@
 
 ## Entorno (verificado)
 - Python 3.12.5 / 3.13.5 · `uv` 0.13.1 · Node 26 · `sqlite3` CLI disponible (WinGet).
-- Dependencias mínimas del pipeline declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `pydantic`, `pillow`, sin `torch`/`CUDA`). `fastapi` aún no está instalado.
-- Crear entorno virtual e instalar dependencias mínimas desde la raíz del repo:
+- Dependencias mínimas del pipeline declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `pydantic`, `pillow`, sin `torch`/`CUDA`) y grupo `dev` (`pytest`). `fastapi` aún no está instalado.
+- Crear entorno virtual e instalar dependencias (incluido `pytest` en `dev`) desde la raíz del repo:
 
 ```powershell
-uv venv .venv
-.venv\Scripts\Activate.ps1
-uv pip install --python .venv\Scripts\python.exe -r pyproject.toml
+uv sync --locked
+# o manualmente en .venv:
+# uv venv .venv
+# .venv\Scripts\Activate.ps1
+# uv pip install --python .venv\Scripts\python.exe -r pyproject.toml --group dev
 ```
 
-- Prueba de humo del paquete `pipeline/` (sin red ni modelos pesados):
+- Pruebas unitarias locales (sin red, sin corpus original ni modelos pesados; también corren en CI vía `.github/workflows/ci.yml`):
 
 ```powershell
-.venv\Scripts\python.exe -m unittest discover -s tests -v
+uv run pytest -v
+# o directo con el intérprete del entorno:
+.venv\Scripts\python.exe -m pytest -v
 ```
 
 ## Repositorio GitHub (configurado)
