@@ -1,6 +1,7 @@
 # Arquitectura de UX y Diseño Editorial (v2)
 
 > **Estado:** vigente · Última actualización: 2026-12-16 · Basado en `frontend-design` y `web-design-guidelines`.
+> Ver especificación funcional y visual detallada página por página en [especificacion-paginas.md](especificacion-paginas.md).
 
 ## 1. Propósito y posicionamiento
 Una **biblioteca personal de estudio técnico y científico** en local (`localhost`). No es un panel administrativo genérico ni un clon de SaaS: está pensada para **leer, resolver ejercicios con fórmulas y gestionar extracciones** por carpetas/colecciones definidas (`mock-eym`, `libros`, `recursos-web` o cualquier colección propia) con la calma y legibilidad de un libro universitario bien maquetado.

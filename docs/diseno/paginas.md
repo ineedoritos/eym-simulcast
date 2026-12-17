@@ -19,6 +19,7 @@ Para cada página: ruta, propósito, contenido, acciones y estados (carga, vací
 | `/ingestar` | Añadir material (PDF, imágenes o URLs) | Formulario para subir PDF/imágenes o pegar URLs; cola y estado de tareas | Subir archivo, lanzar extracción/scraping, ver estado/log | Procesando, error de extracción, éxito |
 
 Detallado de flujos, endpoints y límites de `/ingestar`: [ingesta-web.md](ingesta-web.md).
+Arquitectura UX y diseño visual detallado página por página: [ux-arquitectura.md](ux-arquitectura.md) y [especificacion-paginas.md](especificacion-paginas.md).
 
 ## Componentes clave
 - **Tarjeta de ejercicio:** enunciado + botón "Ver solución"; al abrir, pasos numerados con título, fórmula y explicación, y respuesta final destacada.
