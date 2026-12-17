@@ -1004,9 +1004,13 @@ def extraer_documento_nivel0(
                 else:
                     figs_pag = res_m.figuras
                     figuras_por_pagina[page_num] = figs_pag
-                    texto_con_figuras = _intercalar_figuras_en_markdown(
-                        md_base, figs_pag, bloques_texto
-                    )
+                    # Si el Markdown de MinerU ya referencia sus imágenes, no duplicarlas arriba
+                    if re.search(r"!\[[^\]]*\]\(images/[^)]+\)", md_base):
+                        texto_con_figuras = _limpiar_texto_md(md_base)
+                    else:
+                        texto_con_figuras = _intercalar_figuras_en_markdown(
+                            md_base, figs_pag, bloques_texto
+                        )
                 escribir_texto(page_file, texto_con_figuras + ("\n" if texto_con_figuras else ""))
                 estado_m = "revisar" if res_m.formula_warnings else "ok"
                 ya_contada = page_key in pages_state
