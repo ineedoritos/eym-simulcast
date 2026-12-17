@@ -128,14 +128,18 @@ def evaluar_documento(
         for err in validar_formulas_latex(doc_txt):
             errores_formulas.append(f"doc.md: {err}")
 
-    # 4. Unidades
+    # 4. Unidades y cobertura de páginas
     unidades_total = 0
     unidades_vacias = 0
+    paginas_sin_cobertura: list[int] = []
     if manifest_path.is_file():
         try:
             manifiesto = ManifiestoUnidades.model_validate(leer_json(manifest_path))
             unidades_total = len(manifiesto.units)
+            cubiertas: set[int] = set(manifiesto.ignored_pages)
             for u in manifiesto.units:
+                for p_num in range(u.pages[0], u.pages[1] + 1):
+                    cubiertas.add(p_num)
                 md_path = resolver_ruta(u.markdown_file, base=repo_root)
                 if not md_path.is_file():
                     md_path = units_dir / slug / Path(u.markdown_file).name
@@ -152,6 +156,14 @@ def evaluar_documento(
                     errores_graves.append(f"Unidad vacía: {u.id}")
                 for err in validar_formulas_latex(contenido):
                     errores_formulas.append(f"{u.id}: {err}")
+            if manifiesto.total_pages > 0:
+                paginas_sin_cobertura = sorted(
+                    p for p in range(1, manifiesto.total_pages + 1) if p not in cubiertas
+                )
+                if paginas_sin_cobertura:
+                    errores_graves.append(
+                        f"Páginas sin cobertura en manifest.json: {paginas_sin_cobertura}"
+                    )
         except (ValidationError, Exception) as exc:
             errores_graves.append(f"manifest.json inválido: {exc}")
 
@@ -171,6 +183,12 @@ def evaluar_documento(
                     ejercicios_con_solucion += 1
                 for err in validar_formulas_latex(ej.enunciado_md):
                     errores_formulas.append(f"{ej.id}: {err}")
+                for paso in ej.solucion.pasos:
+                    for err in validar_formulas_latex(paso.explicacion):
+                        errores_formulas.append(f"{ej.id}#paso-{paso.n}: {err}")
+                if ej.solucion.respuesta_final_latex:
+                    for err in validar_formulas_latex(ej.solucion.respuesta_final_latex):
+                        errores_formulas.append(f"{ej.id}#respuesta: {err}")
         except (ValidationError, Exception) as exc:
             ejercicios_invalidos += 1
             errores_graves.append(f"ejercicios.json inválido: {exc}")
@@ -203,6 +221,7 @@ def evaluar_documento(
         "figuras_sin_pie": figuras_sin_pie,
         "unidades_total": unidades_total,
         "unidades_vacias": unidades_vacias,
+        "paginas_sin_cobertura": paginas_sin_cobertura,
         "ejercicios_total": ejercicios_total,
         "ejercicios_validos": ejercicios_validos,
         "ejercicios_invalidos": ejercicios_invalidos,
@@ -295,9 +314,21 @@ def main(argv: list[str] | None = None) -> int:
 
     resumen = {
         "documentos": len(reportes),
+        "ok": sum(1 for r in reportes if r["ok"]),
         "con_errores_graves": sum(1 for r in reportes if not r["ok"]),
         "reportes": reportes,
     }
+    if len(reportes) > 1:
+        tot_pags = sum(r["paginas_procesadas"] for r in reportes)
+        tot_figs = sum(r["figuras_total"] for r in reportes)
+        tot_sin_pie = sum(r["figuras_sin_pie"] for r in reportes)
+        tot_units = sum(r["unidades_total"] for r in reportes)
+        tot_ej = sum(r["ejercicios_total"] for r in reportes)
+        print(
+            f"TOTAL: {resumen['documentos']} docs ({resumen['ok']} OK, "
+            f"{resumen['con_errores_graves']} con errores) | págs={tot_pags} | "
+            f"figs={tot_figs} (sin_pie={tot_sin_pie}) | unidades={tot_units} | ej={tot_ej}"
+        )
     if args.json_out is not None:
         escribir_json(args.json_out, resumen)
         print(f"Reporte JSON escrito en {args.json_out}")

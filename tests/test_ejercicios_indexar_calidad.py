@@ -200,6 +200,88 @@ def test_calidad_detecta_errores_graves_y_codigo_salida(tmp_path: Path):
     assert json_out.is_file()
 
 
+def test_calidad_detecta_json_invalido_unidad_vacia_y_cobertura(tmp_path: Path):
+    ext_dir, units_dir, content_dir, _ = _preparar_doc_prueba(tmp_path)
+    meta = {"slug": "discusion-01", "kind": "discusion", "title": "Discusión 1", "pages": 2}
+
+    # Crear manifest con página 2 sin cobertura y una unidad vacía
+    u_dir = units_dir / "discusion-01"
+    escribir_texto(u_dir / "001-problema-01.md", "# Problema 1\n")
+    escribir_json(
+        u_dir / "manifest.json",
+        {
+            "doc": "discusion-01",
+            "kind": "discusion",
+            "title": "Discusión 1",
+            "total_pages": 2,
+            "ignored_pages": [],
+            "units": [
+                {
+                    "id": "discusion-01::problema-01",
+                    "doc": "discusion-01",
+                    "kind": "discusion",
+                    "order": 1,
+                    "title": "Problema 1",
+                    "breadcrumb": ["Discusión 1", "Problema 1"],
+                    "pages": [1, 1],
+                    "markdown_file": str(u_dir / "001-problema-01.md"),
+                    "figures": [],
+                    "temas": [],
+                    "hash": "sha256:" + "a" * 64,
+                }
+            ],
+        },
+    )
+    # Crear ejercicios.json inválido contra Pydantic (completa sin pasos)
+    escribir_json(
+        content_dir / "discusion-01.ejercicios.json",
+        {
+            "doc": "discusion-01",
+            "ejercicios": [
+                {
+                    "id": "discusion-01::problema-01#ej-01",
+                    "doc": "discusion-01",
+                    "unit_id": "discusion-01::problema-01",
+                    "numero": "1",
+                    "titulo": "Prueba",
+                    "enunciado_md": "Enunciado",
+                    "source": {"doc": "discusion-01", "page": 1},
+                    "solucion": {
+                        "estado": "completa",
+                        "respuesta_final_latex": "1",
+                        "pasos": [],
+                    },
+                    "hash": "sha256:" + "b" * 64,
+                }
+            ],
+        },
+    )
+
+    rep1 = cal_mod.evaluar_documento(
+        "discusion-01",
+        doc_meta=meta,
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        content_dir=content_dir,
+        repo_root=tmp_path,
+    )
+    rep2 = cal_mod.evaluar_documento(
+        "discusion-01",
+        doc_meta=meta,
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        content_dir=content_dir,
+        repo_root=tmp_path,
+    )
+    assert rep1 == rep2  # Determinista
+    assert rep1["ok"] is False
+    assert rep1["unidades_vacias"] == 1
+    assert rep1["paginas_sin_cobertura"] == [2]
+    assert rep1["ejercicios_invalidos"] == 1
+    assert any("ejercicios.json inválido" in e for e in rep1["errores_graves"])
+    assert any("Páginas sin cobertura" in e for e in rep1["errores_graves"])
+
+
 def test_actualizar_ledger_solo_toca_filas_procesadas(tmp_path: Path):
     ledger = tmp_path / "progreso.md"
     ledger.write_text(
