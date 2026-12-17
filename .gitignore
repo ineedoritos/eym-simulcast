@@ -8,6 +8,7 @@ data/
 # Entornos y dependencias
 .venv/
 .venv-nivel1/
+.venv-mineru/
 .pytest_cache/
 __pycache__/
 *.pyc

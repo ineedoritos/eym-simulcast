@@ -774,12 +774,18 @@ def extraer_documento_nivel0(
     forzar: bool = False,
     estrategia: str = "nivel0",
     marker_mode: str = "fast",
+    usar_mineru: bool = False,
+    mineru_tier: str = "standard",
+    mineru_bin: Path | None = None,
+    mineru_solo_formulas: bool = False,
 ) -> dict[str, Any]:
-    """Ejecuta la normalización y extracción para un documento según ``estrategia``."""
+    """Ejecuta la normalización y extracción para un documento según estrategia/flags."""
     slug = doc["slug"]
     clase = doc.get("clase", "")
     clases_pdf = {"digital_texto", "diapositiva_visual", "escaneado", "mixto"}
-    if clase not in clases_pdf or (estrategia == "nivel0" and clase != "digital_texto"):
+    if clase not in clases_pdf or (
+        not usar_mineru and estrategia == "nivel0" and clase != "digital_texto"
+    ):
         return {
             "slug": slug,
             "estado": "omitido_nivel",
@@ -790,6 +796,8 @@ def extraer_documento_nivel0(
             "figures": 0,
             "requiere_nivel3": 0,
         }
+
+    version_actual = f"nivel1-mineru4-{mineru_tier}" if usar_mineru else EXTRACTOR_VERSION
 
     _, raw_path = normalizar_documento(doc, repo_root=repo_root)
     base_extracted = extracted_root or (repo_root / "data" / "extracted")
@@ -811,11 +819,15 @@ def extraer_documento_nivel0(
 
     if not forzar and state_path.is_file():
         state_prev = leer_json(state_path)
-        cache_valida = (
-            state_prev.get("hash") == doc_hash
-            and state_prev.get("extractor_version") == EXTRACTOR_VERSION
-            and state_prev.get("estrategia", "nivel0") == estrategia
-        )
+        prev_version = state_prev.get("extractor_version", "")
+        if state_prev.get("hash") == doc_hash:
+            if usar_mineru:
+                cache_valida = prev_version == version_actual
+            else:
+                cache_valida = (
+                    prev_version == EXTRACTOR_VERSION
+                    and state_prev.get("estrategia", "nivel0") == estrategia
+                ) or prev_version.startswith("nivel1-mineru4-")
 
     if not cache_valida:
         _limpiar_directorio(images_dir)
@@ -863,6 +875,8 @@ def extraer_documento_nivel0(
         markitdown_client = MarkItDown()
         doc_kind = str(doc.get("kind", ""))
         paginas_fallidas: list[dict[str, Any]] = []
+        paginas_para_mineru: list[int] = []
+        bloques_por_pagina: dict[int, list[tuple[pymupdf.Rect, str]]] = {}
 
         for page_idx in range(total_pages):
             page_num = page_idx + 1
@@ -871,10 +885,15 @@ def extraer_documento_nivel0(
             prev_info = prev_pages.get(page_key)
 
             if (
-                cache_valida
+                not forzar
+                and state_prev.get("hash") == doc_hash
                 and isinstance(prev_info, dict)
                 and prev_info.get("estado") == "ok"
                 and page_file.is_file()
+                and (
+                    (not usar_mineru and (cache_valida or int(prev_info.get("nivel", 0)) >= 1))
+                    or (usar_mineru and cache_valida and int(prev_info.get("nivel", 0)) >= 1)
+                )
             ):
                 pages_state[page_key] = prev_info
                 figuras_por_pagina[page_num] = figuras_prev_por_pag.get(page_num, [])
@@ -882,20 +901,8 @@ def extraer_documento_nivel0(
                 continue
 
             page = pdf_doc[page_idx]
-            res_pag = _extraer_con_estrategia(
-                pdf_doc,
-                raw_path,
-                page,
-                page_idx,
-                doc_kind=doc_kind,
-                doc_clase=clase,
-                estrategia=estrategia,
-                marker_mode=marker_mode,
-                markitdown_client=markitdown_client,
-                repo_root=repo_root,
-            )
-            texto_md = res_pag["texto_md"]
             bloques_texto = _bloques_texto_pagina(page)
+            bloques_por_pagina[page_num] = bloques_texto
 
             figs_raster = extraer_figuras_raster(
                 pdf_doc, page, page_num, slug, images_dir, bloques_texto, hashes_guardados
@@ -913,12 +920,37 @@ def extraer_documento_nivel0(
             figs_pag = figs_raster + figs_vector
             for idx, fig in enumerate(figs_pag, start=1):
                 fig["id"] = f"{slug}:fig:{page_num}:{idx}"
+            figuras_por_pagina[page_num] = figs_pag
+
+            if (
+                usar_mineru
+                and clase in ("escaneado", "imagen", "diapositiva_visual")
+                and not mineru_solo_formulas
+            ):
+                paginas_para_mineru.append(page_idx)
+                continue
+
+            res_pag = _extraer_con_estrategia(
+                pdf_doc,
+                raw_path,
+                page,
+                page_idx,
+                doc_kind=doc_kind,
+                doc_clase=clase,
+                estrategia="nivel0" if usar_mineru else estrategia,
+                marker_mode=marker_mode,
+                markitdown_client=markitdown_client,
+                repo_root=repo_root,
+            )
+            texto_md = res_pag["texto_md"]
+
+            if usar_mineru and (res_pag["needs_formula"] or not res_pag["legibilidad"]["entendible"]):
+                paginas_para_mineru.append(page_idx)
 
             texto_con_figuras = _intercalar_figuras_en_markdown(
                 texto_md, figs_pag, bloques_texto
             )
             escribir_texto(page_file, texto_con_figuras + ("\n" if texto_con_figuras else ""))
-            figuras_por_pagina[page_num] = figs_pag
             pages_state[page_key] = {
                 "nivel": res_pag["nivel"],
                 "estado": res_pag["estado"],
@@ -931,7 +963,7 @@ def extraer_documento_nivel0(
                 "figures_count": len(figs_pag),
                 "markdown_file": f"pages/p{page_num:04d}.md",
             }
-            if res_pag["requiere_nivel3"]:
+            if res_pag["requiere_nivel3"] and not usar_mineru:
                 paginas_fallidas.append(
                     {
                         "page": page_num,
@@ -940,6 +972,48 @@ def extraer_documento_nivel0(
                     }
                 )
             pages_procesadas += 1
+
+        if usar_mineru and paginas_para_mineru:
+            from pipeline.mineru_adaptador import extraer_paginas_mineru
+
+            res_mineru_map = extraer_paginas_mineru(
+                raw_path,
+                paginas_para_mineru,
+                slug=slug,
+                images_dir=images_dir,
+                tier=mineru_tier,
+                mineru_bin=mineru_bin,
+                repo_root=repo_root,
+            )
+            for page_idx in paginas_para_mineru:
+                page_num = page_idx + 1
+                page_key = str(page_num)
+                page_file = pages_dir / f"p{page_num:04d}.md"
+                res_m = res_mineru_map.get(page_num)
+                if res_m is None:
+                    continue
+                figs_pag = figuras_por_pagina.get(page_num, []) or res_m.figuras
+                figuras_por_pagina[page_num] = figs_pag
+                bloques_texto = bloques_por_pagina.get(page_num, [])
+                texto_con_figuras = _intercalar_figuras_en_markdown(
+                    res_m.markdown, figs_pag, bloques_texto
+                )
+                escribir_texto(page_file, texto_con_figuras + ("\n" if texto_con_figuras else ""))
+                estado_m = "revisar" if res_m.formula_warnings else "ok"
+                pages_state[page_key] = {
+                    "nivel": 1,
+                    "estado": estado_m,
+                    "chars": len(res_m.markdown),
+                    "needs_formula": res_m.formulas_detectadas > 0,
+                    "extractor": f"mineru4-{mineru_tier}",
+                    "table_extractor": "mineru4",
+                    "formula_warnings": res_m.formula_warnings,
+                    "requiere_nivel3": False,
+                    "figures_count": len(figs_pag),
+                    "markdown_file": f"pages/p{page_num:04d}.md",
+                }
+                if page_idx not in [p for p in range(total_pages) if str(p + 1) in pages_state and pages_state[str(p + 1)]["nivel"] == 0]:
+                    pages_procesadas += 1
 
         if pages_procesadas > 0:
             _generar_rescate_nivel3(pdf_doc, slug, out_dir, paginas_fallidas)
@@ -968,7 +1042,7 @@ def extraer_documento_nivel0(
     estado_final = {
         "slug": slug,
         "hash": doc_hash,
-        "extractor_version": EXTRACTOR_VERSION,
+        "extractor_version": version_actual,
         "estrategia": estrategia,
         "estado": estado_doc,
         "pages": pages_state,
@@ -1062,6 +1136,28 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Modo de datalab-to/marker en .venv-nivel1 (por defecto fast en CPU).",
     )
     parser.add_argument(
+        "--usar-mineru",
+        action="store_true",
+        help="Activa MinerU 4 (Nivel 1, requiere .venv-mineru o EYM_MINERU_BIN).",
+    )
+    parser.add_argument(
+        "--mineru-tier",
+        choices=["flash", "basic", "standard", "advanced"],
+        default="standard",
+        help="Tier de calidad de MinerU 4 cuando --usar-mineru está activo.",
+    )
+    parser.add_argument(
+        "--mineru-bin",
+        type=Path,
+        default=None,
+        help="Ruta explícita al ejecutable mineru-kit.",
+    )
+    parser.add_argument(
+        "--mineru-solo-formulas",
+        action="store_true",
+        help="Envía a MinerU solo las páginas marcadas con needs_formula=true.",
+    )
+    parser.add_argument(
         "--forzar",
         action="store_true",
         help="Ignora la caché por hash/versión y reprocesa todas las páginas.",
@@ -1108,6 +1204,18 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
+    if args.usar_mineru:
+        from pipeline.mineru_adaptador import (
+            MinerUNoDisponibleError,
+            resolver_binario_mineru,
+        )
+
+        try:
+            resolver_binario_mineru(args.mineru_bin, repo_root=REPO_ROOT)
+        except MinerUNoDisponibleError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+
     extraidos = 0
     cache_total = 0
     omitidos_nivel = 0
@@ -1122,6 +1230,10 @@ def main(argv: list[str] | None = None) -> int:
             forzar=args.forzar,
             estrategia=args.estrategia,
             marker_mode=args.marker_mode,
+            usar_mineru=args.usar_mineru,
+            mineru_tier=args.mineru_tier,
+            mineru_bin=args.mineru_bin,
+            mineru_solo_formulas=args.mineru_solo_formulas,
         )
         estado = res["estado"]
         if estado == "omitido_nivel":
