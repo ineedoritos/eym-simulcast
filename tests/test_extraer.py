@@ -219,9 +219,11 @@ def test_tablas_usan_markitdown_automaticamente(tmp_path: Path) -> None:
     assert res["estado"] == "extraido"
 
     state = json.loads((extracted_root / "doc-con-tabla" / "state.json").read_text(encoding="utf-8"))
+    figs = json.loads((extracted_root / "doc-con-tabla" / "figures.json").read_text(encoding="utf-8"))
     doc_md = (extracted_root / "doc-con-tabla" / "doc.md").read_text(encoding="utf-8")
     assert state["pages"]["1"]["table_extractor"] == "none"
     assert state["pages"]["2"]["table_extractor"] == "markitdown"
+    assert figs == []
     assert "Magnitud" in doc_md
     assert "Unidad" in doc_md
 

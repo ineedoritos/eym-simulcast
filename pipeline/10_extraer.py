@@ -384,6 +384,24 @@ def _solape_relativo(a: pymupdf.Rect, b: pymupdf.Rect) -> float:
     return inter.get_area() / area_a
 
 
+def _es_region_tabla(
+    grupo: pymupdf.Rect,
+    tablas_rects: list[pymupdf.Rect],
+    bloques_texto: list[tuple[pymupdf.Rect, str]],
+) -> bool:
+    """Determina si un cúmulo vectorial corresponde a una tabla y no a una figura."""
+    if any(
+        _solape_relativo(grupo, tr) > 0.50 or _solape_relativo(tr, grupo) > 0.60
+        for tr in tablas_rects
+    ):
+        return True
+    textos_dentro = sum(1 for r_txt, _ in bloques_texto if grupo.intersects(r_txt))
+    # Una tabla suele contener múltiples celdas de texto dentro del rectángulo de líneas
+    if textos_dentro >= 6 and grupo.width >= 120.0:
+        return True
+    return False
+
+
 def extraer_figuras_vectoriales(
     page: pymupdf.Page,
     page_num: int,
@@ -394,9 +412,16 @@ def extraer_figuras_vectoriales(
     hashes_guardados: dict[str, str],
     orden_inicial: int,
 ) -> list[dict[str, Any]]:
-    """Agrupa dibujos vectoriales relevantes y los renderiza como PNG."""
+    """Agrupa dibujos vectoriales relevantes y los renderiza como PNG (excluyendo tablas)."""
     page_rect = page.rect
     page_area = page_rect.get_area() or 1.0
+    tablas_rects: list[pymupdf.Rect] = []
+    try:
+        tablas = page.find_tables()
+        if tablas:
+            tablas_rects = [pymupdf.Rect(t.bbox) for t in tablas.tables]
+    except Exception:
+        tablas_rects = []
     rects_con_peso: list[tuple[pymupdf.Rect, int]] = []
     total_trazos = 0
     for drawing in page.get_drawings():
@@ -432,6 +457,8 @@ def extraer_figuras_vectoriales(
         if trazos_en_grupo < VECTOR_MIN_TRAZOS:
             continue
         if any(_solape_relativo(grupo, rr) > 0.70 for rr in raster_rects):
+            continue
+        if _es_region_tabla(grupo, tablas_rects, bloques_texto):
             continue
 
         clip = pymupdf.Rect(
@@ -570,6 +597,28 @@ def _extraer_con_estrategia(
     texto_pdf_normal = page.get_text("text") or ""
     tiene_visual = bool(page.get_images(full=False) or page.get_drawings())
     marker_disp = localizar_marker_single(repo_root=repo_root) is not None
+
+    if estrategia == "marker" and _tiene_tablas_pagina(page, "", doc_kind):
+        texto_mk_tab = extraer_pagina_con_markitdown(
+            pdf_doc, page_idx, markitdown_client=markitdown_client
+        )
+        if texto_mk_tab:
+            verif_tab = evaluar_legibilidad(
+                texto_mk_tab,
+                texto_pdf_normal=texto_pdf_normal,
+                tiene_contenido_visual=tiene_visual,
+            )
+            if verif_tab["entendible"]:
+                return {
+                    "texto_md": texto_mk_tab,
+                    "estado": "ok",
+                    "nivel": 0,
+                    "extractor": "markitdown",
+                    "table_extractor": "markitdown",
+                    "needs_formula": detectar_needs_formula(page, texto_mk_tab),
+                    "legibilidad": verif_tab,
+                    "requiere_nivel3": False,
+                }
 
     if estrategia == "marker" and marker_disp:
         texto_mk = extraer_pagina_marker(
