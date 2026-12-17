@@ -47,7 +47,7 @@ Ninguna herramienta sirve para todo. La arquitectura usa una **cascada** y elige
 | **MinerU 4.x** (nivel 1) | Parser VLM/OCR de documentos | Muy bueno en diapositivas/escaneos | Sí, con delimitadores y reparación de `\left`/`\right` | Sí (figuras/tablas) | 0 | Base ONNX + llama.cpp corre en CPU; `mineru-kit parse ... --tier flash\|basic\|standard\|advanced` | Licencia propia basada en Apache 2.0 + condiciones; descarga modelos en el primer uso (~GB) |
 | **RapidOCR** (nivel 2) | OCR ONNX | Bueno en texto impreso | No (texto plano) | No | 0 | Muy bueno (~27 MB) | Apache-2.0 |
 | **LaTeX-OCR / pix2tex** (nivel 2) | Recorte de fórmula → LaTeX | — | Modelo pequeño dedicado | — | 0 | Bueno en CPU | MIT |
-| **Marker** | Parser (torch) | Muy bueno | Sí (Surya + Texify) | Sí | 0 | Pesado en CPU sin GPU | GPL/comercial: revisar antes de usar |
+| **Marker** (`.venv-nivel1`) | Parser ONNX/VLM (`indra-ocr` / `surya`) | Muy bueno | Sí | Sí | 0 | Bueno en `--mode fast` (ONNX CPU, ~510 MB) | GPL/comercial; aislado en `.venv-nivel1` (ADR-010) |
 | **Visión por API** (nivel 3) | LLM multimodal | Excelente | Excelente | Describe/extrae | **Alto** (por página) | No requiere local | Pago por uso; solo páginas fallidas, con tope y caché |
 
 ### Clasificación por página (para elegir nivel)
@@ -126,7 +126,11 @@ Comando: `python pipeline/10_extraer.py --doc <slug>` (o `--solo-pendientes`, `-
    - Figuras vectoriales: `page.get_drawings()` agrupado por cercanía; si el cúmulo es grande (> umbral), renderizar el rectángulo con `page.get_pixmap(clip=rect, dpi=150)` y guardar como PNG. **Importante en diapositivas**, donde `get_images()` no ve los diagramas vectoriales.
    - Insertar en el Markdown un marcador por figura: `![<caption>](images/<archivo>)` con el pie detectado en el bloque de texto más cercano (`Figura N.N`, `Fig. N`, `Tabla N`, o texto contiguo).
    - Ecuaciones: el nivel 0 conserva el texto tal cual. Se marca la página con `needs_formula=true` si hay indicios (símbolos `∫ Σ √ ∂ μ ε`, fuentes matemáticas, fracciones rotas) para pasarla al nivel 1.
-3. **Nivel 1 (diapositiva_visual / escaneado / mixto):**
+3. **Subsistema mix, MinerU 4 opcional (`--usar-mineru`) y verificador de legibilidad:**
+   - **Feature flag `--usar-mineru` (`pipeline/mineru_adaptador.py`):** MinerU 4 es estrictamente opcional y vive aislado en `.venv-mineru/` (sin `mineru` ni `torch` en `pyproject.toml`). Sin `--usar-mineru`, el pipeline nunca busca `mineru-kit`. Con `--usar-mineru`, valida `mineru-kit` al inicio (código `2` si falta), recorta un sub-PDF temporal solo con las páginas objetivo (`--mineru-solo-formulas` para enviar solo páginas `needs_formula=true`), ejecuta `mineru-kit parse --tier <flash|basic|standard|advanced> --format zip`, mapea las páginas a `<!-- page: N -->` y audita las fórmulas LaTeX con `validar_formulas_latex` (marcando `revisar` + `formula_warnings` si hay errores).
+   - `pipeline/verificador.py` compara el Markdown extraído contra la capa de texto del PDF normal (`evaluar_legibilidad`), detectando corrupción (`cid:`, `\ufffd`), pérdida de cobertura o páginas sin texto.
+   - En `mix` (por defecto), si una página falla legibilidad, tiene `needs_formula` o es `diapositiva_visual` / `escaneado` / `mixto`, escala automáticamente a `pipeline/marker_adapter.py` (`.venv-nivel1`). En `marker`, usa Marker como extractor principal y verifica contra el PDF normal.
+   - Si tras Marker la página sigue ilegible, genera `revisar_nivel3.json`, `revisar_pages/pNNNN.png` y `revisar_manual.pdf` para transcripción asistida o revisión manual (Nivel 3).
    - Preferido: parser local de documentos (MinerU 4.x en CPU con `--tier basic` o `standard`, o Docling como alternativa) sobre el **rango de páginas** problemático, no necesariamente todo el libro.
    - Los parsers devuelven Markdown con LaTeX (`$...$`, `$$...$$`), tablas y figuras con página; se normaliza la salida al mismo formato que el nivel 0.
    - Si no hay parser instalado (disco/tiempo): render de página a PNG (`get_pixmap(dpi=200)`) + **RapidOCR** para texto; los recortes de fórmulas detectados se convierten con LaTeX-OCR si está disponible; si no, la página queda `revisar`.

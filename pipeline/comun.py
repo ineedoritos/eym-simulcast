@@ -26,6 +26,7 @@ CONTENT_DIR = DATA_DIR / "content"
 LLM_CACHE_DIR = DATA_DIR / "llm_cache"
 CATALOGO_PATH = DATA_DIR / "catalogo.json"
 DB_PATH = DATA_DIR / "eym.sqlite"
+MINERU_VENV_DIR = REPO_ROOT / ".venv-mineru"
 
 _NO_ALNUM_RE = re.compile(r"[^a-z0-9]+")
 

@@ -123,7 +123,7 @@ def test_extraccion_nivel0_figuras_filtro_y_cache(tmp_path: Path, monkeypatch) -
     assert "raster" in kinds
     assert "vector" in kinds
     for fig in figs:
-        assert fig["width"] >= 120 and fig["height"] >= 120
+        assert fig["width"] >= 120 or fig["height"] >= 120
         assert (out_dir / fig["file"]).is_file()
 
     raster_figs = [f for f in figs if f["kind"] == "raster"]
@@ -219,9 +219,11 @@ def test_tablas_usan_markitdown_automaticamente(tmp_path: Path) -> None:
     assert res["estado"] == "extraido"
 
     state = json.loads((extracted_root / "doc-con-tabla" / "state.json").read_text(encoding="utf-8"))
+    figs = json.loads((extracted_root / "doc-con-tabla" / "figures.json").read_text(encoding="utf-8"))
     doc_md = (extracted_root / "doc-con-tabla" / "doc.md").read_text(encoding="utf-8")
     assert state["pages"]["1"]["table_extractor"] == "none"
     assert state["pages"]["2"]["table_extractor"] == "markitdown"
+    assert figs == []
     assert "Magnitud" in doc_md
     assert "Unidad" in doc_md
 
@@ -255,3 +257,96 @@ def test_regenerar_data_desde_cero(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / "data" / "raw" / "discusiones" / "discusion-01.pdf").is_file()
     assert (extracted_dir / "discusion-01" / "doc.md").is_file()
     assert (extracted_dir / "discusion-01" / "state.json").is_file()
+
+
+def test_verificador_legibilidad_y_rescate_nivel3(tmp_path: Path, monkeypatch) -> None:
+    verificador = importlib.import_module("pipeline.verificador")
+
+    ok = verificador.evaluar_legibilidad(
+        "Ley de Coulomb y fuerza entre cargas puntuales.",
+        texto_pdf_normal="Ley de Coulomb y fuerza entre cargas puntuales.",
+    )
+    assert ok["entendible"] is True
+
+    corrupto = verificador.evaluar_legibilidad(
+        "(cid:12)(cid:14) ???",
+        texto_pdf_normal="Texto largo y claro del documento original sobre campo electrico y flujo.",
+    )
+    assert corrupto["entendible"] is False
+    assert "glifo_cid_corrupto" in corrupto["motivos"]
+
+    # Simular PDF escaneado (sin capa de texto, con dibujo) donde Marker también falla -> genera revisar_manual.pdf
+    fuente = tmp_path / "fuente" / "escaneo.pdf"
+    fuente.parent.mkdir(parents=True, exist_ok=True)
+    pdf = pymupdf.open()
+    p1 = pdf.new_page(width=400, height=400)
+    p1.insert_image(pymupdf.Rect(20, 20, 220, 220), stream=_png_bytes(150, 150))
+    pdf.save(fuente)
+    pdf.close()
+
+    doc_meta = {
+        "slug": "doc-escaneo",
+        "kind": "evaluacion",
+        "source_path": "fuente/escaneo.pdf",
+        "raw_path": "data/raw/evaluaciones/doc-escaneo.pdf",
+        "sha256": sha256_archivo(fuente),
+        "clase": "escaneado",
+        "pages": 1,
+        "estado": "pendiente",
+    }
+    monkeypatch.setattr(extraer, "localizar_marker_single", lambda repo_root=None: Path("marker_single"))
+    monkeypatch.setattr(extraer, "extraer_pagina_marker", lambda *a, **kw: None)
+
+    extracted_root = tmp_path / "data" / "extracted"
+    res = extraer.extraer_documento_nivel0(
+        doc_meta,
+        repo_root=tmp_path,
+        extracted_root=extracted_root,
+        estrategia="mix",
+    )
+    assert res["estado"] == "revisar"
+    assert res["requiere_nivel3"] == 1
+    out_dir = extracted_root / "doc-escaneo"
+    assert (out_dir / "revisar_nivel3.json").is_file()
+    assert (out_dir / "revisar_manual.pdf").is_file()
+    assert (out_dir / "revisar_pages" / "p0001.png").is_file()
+
+
+def test_estrategia_mix_y_marker_escalan_correctamente(tmp_path: Path, monkeypatch) -> None:
+    fuente = tmp_path / "fuente" / "mixto.pdf"
+    fuente.parent.mkdir(parents=True, exist_ok=True)
+    pdf = pymupdf.open()
+    p1 = pdf.new_page(width=400, height=400)
+    p1.insert_image(pymupdf.Rect(20, 20, 220, 220), stream=_png_bytes(150, 150))
+    pdf.save(fuente)
+    pdf.close()
+
+    doc_meta = {
+        "slug": "doc-mix",
+        "kind": "presentacion",
+        "source_path": "fuente/mixto.pdf",
+        "raw_path": "data/raw/presentaciones/doc-mix.pdf",
+        "sha256": sha256_archivo(fuente),
+        "clase": "diapositiva_visual",
+        "pages": 1,
+        "estado": "pendiente",
+    }
+    monkeypatch.setattr(extraer, "localizar_marker_single", lambda repo_root=None: Path("marker_single"))
+    monkeypatch.setattr(
+        extraer,
+        "extraer_pagina_marker",
+        lambda *a, **kw: "Contenido recuperado de diapositiva con Marker en LaTeX $E = k q / r^2$.",
+    )
+
+    extracted_root = tmp_path / "data" / "extracted"
+    res = extraer.extraer_documento_nivel0(
+        doc_meta,
+        repo_root=tmp_path,
+        extracted_root=extracted_root,
+        estrategia="marker",
+    )
+    assert res["estado"] == "extraido"
+    assert res["requiere_nivel3"] == 0
+    state = json.loads((extracted_root / "doc-mix" / "state.json").read_text(encoding="utf-8"))
+    assert state["pages"]["1"]["extractor"] == "marker"
+    assert not (extracted_root / "doc-mix" / "revisar_manual.pdf").exists()

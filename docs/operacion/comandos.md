@@ -82,16 +82,27 @@ python pipeline/modo_texto.py --help
 python pipeline/00_inventario.py
 python pipeline/00_inventario.py --help
 
-# Etapas 1–2 (implementadas, nivel 0): normalización a data/raw/ y extracción digital_texto → data/extracted/<slug>/
+# Etapas 1–2 (implementadas, nivel 0 + mix con Marker): normalización a data/raw/ y extracción → data/extracted/<slug>/
 python pipeline/10_extraer.py --solo-normalizar
 python pipeline/10_extraer.py --doc discusion-01 --doc guia-lab-02
+python pipeline/10_extraer.py --doc rubrica-lab-01 --estrategia mix
+python pipeline/10_extraer.py --doc semana-01-ley-de-coulomb --estrategia marker --marker-mode fast
 python pipeline/10_extraer.py --solo-pendientes --tipo guia_lab --limite 3
 python pipeline/10_extraer.py --doc discusion-01 --forzar
-# Regenerar data/ completa si fue borrada (inventario + normalización + extracción nivel 0):
+# Regenerar data/ completa si fue borrada (inventario + normalización + extracción):
 python pipeline/regenerar_data.py
 python pipeline/regenerar_data.py --sin-extraer
-# Limitación actual: solo procesa documentos clase `digital_texto` (nivel 0, con `markitdown[pdf]` automático en páginas con tablas);
-# presentaciones, clases, escaneos e imágenes (niveles 1–3) se omiten hasta Fase 3.
+# MinerU 4 opcional (detrás de feature flag --usar-mineru; requiere .venv-mineru o EYM_MINERU_BIN):
+python pipeline/10_extraer.py --doc evaluaciones-eym-01-2025 --usar-mineru --mineru-tier standard
+python pipeline/10_extraer.py --doc semana-01-ley-de-coulomb --usar-mineru --mineru-solo-formulas --mineru-tier basic
+python pipeline/10_extraer.py --doc clase-1-s1 --usar-mineru --mineru-bin .\.venv-mineru\Scripts\mineru-kit.exe
+# Instalación de .venv-mineru (laptop CPU sin GPU NVIDIA):
+#   uv venv .venv-mineru --python 3.12
+#   uv pip install --python .\.venv-mineru\Scripts\python.exe -U "mineru>=4.0,<5"
+#   .\.venv-mineru\Scripts\mineru-kit.exe models download --tier standard --source huggingface
+# En PC con GTX 1660 Ti (6 GB VRAM, sin vLLM): usar "mineru[torch]>=4.0,<5".
+# Nota: si está instalado .venv-nivel1 con marker-pdf, --estrategia mix escala automáticamente
+# páginas ilegibles, con fórmulas o diapositivas/escaneos; si siguen ilegibles genera revisar_manual.pdf.
 
 # Etapas 3–7 (previstas)
 # Segmentación en unidades
