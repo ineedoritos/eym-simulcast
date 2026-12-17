@@ -224,3 +224,34 @@ def test_tablas_usan_markitdown_automaticamente(tmp_path: Path) -> None:
     assert state["pages"]["2"]["table_extractor"] == "markitdown"
     assert "Magnitud" in doc_md
     assert "Unidad" in doc_md
+
+
+def test_regenerar_data_desde_cero(tmp_path: Path, monkeypatch) -> None:
+    regenerar = importlib.import_module("pipeline.regenerar_data")
+    inv = importlib.import_module("pipeline.00_inventario")
+
+    fuente_dir = tmp_path / "EYM"
+    pdf_path = fuente_dir / "Discusiones" / "DISCUSION N1 - EYM.pdf"
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)
+    texto_largo = "Ley de Coulomb y campo electrico en el vacio. " * 25
+    page.insert_textbox(pymupdf.Rect(50, 50, 545, 780), texto_largo, fontsize=11)
+    doc.save(pdf_path)
+    doc.close()
+
+    catalogo_path = tmp_path / "data" / "catalogo.json"
+    extracted_dir = tmp_path / "data" / "extracted"
+
+    monkeypatch.setattr(inv, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(extraer, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(extraer, "EXTRACTED_DIR", extracted_dir)
+
+    rc = regenerar.main(
+        ["--fuente", str(fuente_dir), "--catalogo", str(catalogo_path)]
+    )
+    assert rc == 0
+    assert catalogo_path.is_file()
+    assert (tmp_path / "data" / "raw" / "discusiones" / "discusion-01.pdf").is_file()
+    assert (extracted_dir / "discusion-01" / "doc.md").is_file()
+    assert (extracted_dir / "discusion-01" / "state.json").is_file()

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import importlib
 import io
 import re
 import sys
@@ -759,8 +760,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     catalogo_path = resolver_ruta(args.catalogo)
     if not catalogo_path.is_file():
-        print(f"Error: no existe el catálogo en {catalogo_path}", file=sys.stderr)
-        return 1
+        if catalogo_path == CATALOGO_PATH.resolve():
+            inv = importlib.import_module("pipeline.00_inventario")
+            if inv.main(["--salida", str(catalogo_path)]) != 0 or not catalogo_path.is_file():
+                print(f"Error: no se pudo generar el catálogo en {catalogo_path}", file=sys.stderr)
+                return 1
+        else:
+            print(f"Error: no existe el catálogo en {catalogo_path}", file=sys.stderr)
+            return 1
 
     catalogo = leer_json(catalogo_path)
     seleccion = _seleccionar_documentos(

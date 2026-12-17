@@ -87,6 +87,9 @@ python pipeline/10_extraer.py --solo-normalizar
 python pipeline/10_extraer.py --doc discusion-01 --doc guia-lab-02
 python pipeline/10_extraer.py --solo-pendientes --tipo guia_lab --limite 3
 python pipeline/10_extraer.py --doc discusion-01 --forzar
+# Regenerar data/ completa si fue borrada (inventario + normalización + extracción nivel 0):
+python pipeline/regenerar_data.py
+python pipeline/regenerar_data.py --sin-extraer
 # Limitación actual: solo procesa documentos clase `digital_texto` (nivel 0, con `markitdown[pdf]` automático en páginas con tablas);
 # presentaciones, clases, escaneos e imágenes (niveles 1–3) se omiten hasta Fase 3.
 
