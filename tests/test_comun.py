@@ -9,6 +9,7 @@ from pathlib import Path
 from pipeline.comun import (
     REPO_ROOT,
     escribir_json,
+    escribir_texto,
     leer_json,
     resolver_ruta,
     sha256_archivo,
@@ -22,6 +23,12 @@ class TestComun(unittest.TestCase):
         self.assertTrue((REPO_ROOT / "pyproject.toml").is_file())
         rel = resolver_ruta("pipeline/comun.py")
         self.assertEqual(rel, (REPO_ROOT / "pipeline" / "comun.py").resolve())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            self.assertEqual(resolver_ruta("sub/archivo.txt", base=base), (base / "sub" / "archivo.txt").resolve())
+            absoluta = (base / "absoluto.txt").resolve()
+            self.assertEqual(resolver_ruta(absoluta, base=REPO_ROOT), absoluta)
 
     def test_slugify_estable(self) -> None:
         self.assertEqual(
@@ -49,6 +56,16 @@ class TestComun(unittest.TestCase):
             crudo = destino.read_bytes()
             self.assertFalse(crudo.startswith(b"\xef\xbb\xbf"))
             self.assertEqual(leer_json(destino), datos)
+
+    def test_escribir_texto_utf8_sin_bom(self) -> None:
+        contenido = "# Unidad 1\n\nLey de Coulomb.\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "anidado" / "nota.md"
+            resultado = escribir_texto(destino, contenido)
+            self.assertEqual(resultado, destino)
+            crudo = destino.read_bytes()
+            self.assertFalse(crudo.startswith(b"\xef\xbb\xbf"))
+            self.assertEqual(crudo.decode("utf-8"), contenido)
 
 
 if __name__ == "__main__":
