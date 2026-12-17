@@ -992,12 +992,21 @@ def extraer_documento_nivel0(
                 res_m = res_mineru_map.get(page_num)
                 if res_m is None:
                     continue
-                figs_pag = figuras_por_pagina.get(page_num, []) or res_m.figuras
-                figuras_por_pagina[page_num] = figs_pag
+                figs_pag = figuras_por_pagina.get(page_num, [])
                 bloques_texto = bloques_por_pagina.get(page_num, [])
-                texto_con_figuras = _intercalar_figuras_en_markdown(
-                    res_m.markdown, figs_pag, bloques_texto
-                )
+                md_base = res_m.markdown
+                if figs_pag:
+                    # Reemplazar referencias crudas de MinerU por las figuras limpias de PyMuPDF intercaladas
+                    md_sin_imgs = re.sub(r"!\[[^\]]*\]\(images/[^)]+\)\s*", "", md_base).strip()
+                    texto_con_figuras = _intercalar_figuras_en_markdown(
+                        md_sin_imgs, figs_pag, bloques_texto
+                    )
+                else:
+                    figs_pag = res_m.figuras
+                    figuras_por_pagina[page_num] = figs_pag
+                    texto_con_figuras = _intercalar_figuras_en_markdown(
+                        md_base, figs_pag, bloques_texto
+                    )
                 escribir_texto(page_file, texto_con_figuras + ("\n" if texto_con_figuras else ""))
                 estado_m = "revisar" if res_m.formula_warnings else "ok"
                 ya_contada = page_key in pages_state

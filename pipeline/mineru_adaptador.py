@@ -408,7 +408,7 @@ def extraer_paginas_mineru(
                 f"{w['error']} ({w['formula'][:40]})" if w["formula"] else w["error"]
                 for w in warnings_raw
             ]
-            figs_pag = [f for f in figuras_copiadas if f["page"] == orig_page]
+            figs_pag = [f for f in figuras_copiadas if f["file"] in md_pag]
             resultados[orig_page] = ResultadoPaginaMinerU(
                 pagina_original=orig_page,
                 markdown=md_pag,
