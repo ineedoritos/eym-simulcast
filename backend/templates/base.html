@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EYM SIMULCAST{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://unpkg.com/htmx.org@2.0.4" crossorigin="anonymous"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-name">EYM SIMULCAST</span>
+        <span class="brand-sub">Biblioteca y estudio local</span>
+      </a>
+
+      <form class="search-bar" action="/buscar" method="get" role="search" aria-label="Buscar en el corpus">
+        <label for="global-q" class="sr-only">Buscar</label>
+        <input id="global-q" type="search" name="q" value="{{ q|default('') }}" placeholder="Buscar tema, fórmula, problema…">
+        <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+      </form>
+
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="/">Catálogo</a>
+        <a href="/extracciones">Mis extracciones</a>
+        <a href="/ejercicios">Ejercicios</a>
+        <a href="/progreso">Mi progreso</a>
+        <a href="/nuevo">Nueva lección</a>
+        <a href="/ingestar">Ingestar</a>
+        <button id="theme-toggle" class="btn btn-sm" type="button" onclick="window.EYM.toggleTheme()">Modo oscuro</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="eym-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Visor de figura" onclick="if(event.target===this) window.EYM.closeLightbox()">
+    <div class="lightbox-inner">
+      <img id="eym-lightbox-img" src="" alt="Figura ampliada">
+      <p id="eym-lightbox-cap" class="muted" style="margin:0;"></p>
+      <button class="btn btn-sm" type="button" onclick="window.EYM.closeLightbox()">Cerrar (Esc)</button>
+    </div>
+  </div>
+</body>
+</html>

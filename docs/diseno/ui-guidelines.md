@@ -1,6 +1,6 @@
 # Guías de UI (Escena B)
 
-> **Estado:** vigente · Última actualización: 2026-12-16 · Confirmado en entrevista `planear-web`.
+> **Estado:** vigente · Última actualización: 2026-12-16 · Ver arquitectura UX completa en [ux-arquitectura.md](ux-arquitectura.md).
 
 ## Tono y personalidad
 - Claro, directo, cercano y académico sin ser rígido. Textos en español.

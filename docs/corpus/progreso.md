@@ -9,8 +9,9 @@
 
 | Estado | Docs |
 |---|---|
-| `pendiente` | 57 |
-| `extraido` | 3 |
+| `pendiente` | 36 |
+| `extraido` | 0 |
+| `indexado` | 24 |
 | `ok` | 0 |
 | `revisar` / `error` | 0 |
 
@@ -21,40 +22,40 @@ Aparte: 8 duplicados exactos y 8 casi duplicados por texto (ignorados; ver final
 
 | slug | tipo | págs | clase | nivel | estado | notas |
 |---|---|---|---|---|---|---|
-| discusion-01 | discusion | 10 | digital_texto | 0 | extraido | N1, unidad I; 13 figuras |
-| discusion-02 | discusion | 6 | digital_texto | 0 | pendiente | |
-| discusion-03 | discusion | 6 | digital_texto | 0 | pendiente | |
-| discusion-04 | discusion | 6 | digital_texto | 0 | pendiente | |
-| discusion-05 | discusion | 6 | digital_texto | 0 | pendiente | |
-| discusion-06 | discusion | 4 | digital_texto | 0 | pendiente | |
+| discusion-01 | discusion | 10 | digital_texto | 0 | indexado | 47 unidades, 47 ejercicios, 16 figuras |
+| discusion-02 | discusion | 6 | digital_texto | 0 | indexado | 33 unidades, 33 ejercicios, 10 figuras |
+| discusion-03 | discusion | 6 | digital_texto | 0 | indexado | 27 unidades, 27 ejercicios, 8 figuras |
+| discusion-04 | discusion | 6 | digital_texto | 0 | indexado | 32 unidades, 32 ejercicios, 7 figuras |
+| discusion-05 | discusion | 6 | digital_texto | 0 | indexado | 32 unidades, 32 ejercicios, 8 figuras |
+| discusion-06 | discusion | 4 | digital_texto | 0 | indexado | 18 unidades, 18 ejercicios, 6 figuras |
 
 ## Guías de laboratorio (`Guías de lab/`)
 
 | slug | tipo | págs | clase | nivel | estado | notas |
 |---|---|---|---|---|---|---|
-| guia-lab-01 | guia_lab | 7 | digital_texto | 0 | pendiente | |
-| guia-lab-02 | guia_lab | 5 | digital_texto | 0 | extraido | 23 figuras |
-| guia-lab-03 | guia_lab | 5 | digital_texto | 0 | pendiente | |
-| guia-lab-04 | guia_lab | 6 | digital_texto | 0 | pendiente | |
-| guia-lab-05 | guia_lab | 5 | digital_texto | 0 | pendiente | |
-| guia-lab-06 | guia_lab | 6 | digital_texto | 0 | pendiente | |
-| guia-lab-07 | guia_lab | 4 | digital_texto | 0 | pendiente | |
-| guia-lab-08 | guia_lab | 7 | digital_texto | 0 | pendiente | |
-| guia-lab-09 | guia_lab | 6 | digital_texto | 0 | pendiente | |
+| guia-lab-01 | guia_lab | 7 | digital_texto | 0 | indexado | 24 unidades, 3 ejercicios, 21 figuras |
+| guia-lab-02 | guia_lab | 5 | digital_texto | 0 | indexado | 14 unidades, 4 ejercicios, 21 figuras |
+| guia-lab-03 | guia_lab | 5 | digital_texto | 0 | indexado | 19 unidades, 4 ejercicios, 6 figuras |
+| guia-lab-04 | guia_lab | 6 | digital_texto | 0 | indexado | 14 unidades, 6 ejercicios, 18 figuras |
+| guia-lab-05 | guia_lab | 5 | digital_texto | 0 | indexado | 20 unidades, 7 ejercicios, 10 figuras |
+| guia-lab-06 | guia_lab | 6 | digital_texto | 0 | indexado | 14 unidades, 6 ejercicios, 14 figuras |
+| guia-lab-07 | guia_lab | 4 | digital_texto | 0 | indexado | 17 unidades, 5 ejercicios, 17 figuras |
+| guia-lab-08 | guia_lab | 7 | digital_texto | 0 | indexado | 23 unidades, 3 ejercicios, 21 figuras |
+| guia-lab-09 | guia_lab | 6 | digital_texto | 0 | indexado | 19 unidades, 0 ejercicios, 14 figuras |
 
 ## Rúbricas (`V2/Lab/Guia N/RUBRICA*.pdf`)
 
 | slug | tipo | págs | clase | nivel | estado | notas |
 |---|---|---|---|---|---|---|
-| rubrica-lab-01 | rubrica | 2 | digital_texto | 0 | extraido | contiene tablas; 7 figuras (MarkItDown) |
-| rubrica-lab-02 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
-| rubrica-lab-03 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
-| rubrica-lab-04 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
-| rubrica-lab-05 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
-| rubrica-lab-06 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
-| rubrica-lab-07 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
-| rubrica-lab-08 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
-| rubrica-lab-09 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
+| rubrica-lab-01 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 7 figuras |
+| rubrica-lab-02 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 5 figuras |
+| rubrica-lab-03 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 5 figuras |
+| rubrica-lab-04 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 7 figuras |
+| rubrica-lab-05 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 4 figuras |
+| rubrica-lab-06 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 6 figuras |
+| rubrica-lab-07 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 6 figuras |
+| rubrica-lab-08 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 4 figuras |
+| rubrica-lab-09 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 11 figuras |
 
 ## Presentaciones (`Presentaciones/`)
 

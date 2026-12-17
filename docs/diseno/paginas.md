@@ -8,7 +8,8 @@ Para cada página: ruta, propósito, contenido, acciones y estados (carga, vací
 
 | Ruta | Propósito | Contenido | Acciones | Estados |
 |---|---|---|---|---|
-| `/` | Inicio / catálogo | Unidades I–VI con nº de lecciones y ejercicios; acceso a documentos/libros; buscador | Entrar a un tema, buscar, ir a una lección reciente | Carga (skeleton), vacío (aún sin corpus indexado), error |
+| `/` | Inicio / catálogo | Carpetas/colecciones definidas (`mock-eym`, `libros`, etc.), unidades temáticas si aplican, fuentes y buscador | Filtrar por colección, entrar a una fuente o lección | Carga, vacío (sin corpus indexado), error |
+| `/extracciones` | Mis extracciones | Estado por colección/carpeta (páginas ok/revisar/error, niveles, unidades, figuras, ejercicios) y cola en vivo | Filtrar por carpeta, revisar estado, abrir fuente o lanzar nueva ingesta | Sin extracciones aún, trabajos activos |
 | `/buscar?q=` | Resultados globales | Fragmentos resaltados con documento, página y lección | Abrir resultado, filtrar por documento o tipo | Sin resultados, error de búsqueda |
 | `/leccion/:id` | Visor de lección | Markdown + KaTeX, figuras laterales/en texto con lightbox, migas de pan, ejercicios asociados | Anterior/Siguiente, marcar como vista, ampliar figura, "Ver solución" en cada ejercicio | Lección vacía, fórmula inválida (aviso), error de carga |
 | `/libro/:slug` | Índice de una fuente | Árbol de capítulos/unidades de un libro o material | Navegar a una unidad | Documento sin segmentar |
@@ -18,6 +19,7 @@ Para cada página: ruta, propósito, contenido, acciones y estados (carga, vací
 | `/ingestar` | Añadir material (PDF, imágenes o URLs) | Formulario para subir PDF/imágenes o pegar URLs; cola y estado de tareas | Subir archivo, lanzar extracción/scraping, ver estado/log | Procesando, error de extracción, éxito |
 
 Detallado de flujos, endpoints y límites de `/ingestar`: [ingesta-web.md](ingesta-web.md).
+Arquitectura UX y diseño visual detallado página por página: [ux-arquitectura.md](ux-arquitectura.md) y [especificacion-paginas.md](especificacion-paginas.md).
 
 ## Componentes clave
 - **Tarjeta de ejercicio:** enunciado + botón "Ver solución"; al abrir, pasos numerados con título, fórmula y explicación, y respuesta final destacada.

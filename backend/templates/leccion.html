@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ unidad.title }} — EYM SIMULCAST{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Migas de pan">
+  <a href="/">Catálogo</a>
+  <span>/</span>
+  <a href="/libro/{{ unidad.doc }}">{{ unidad.doc_title }}</a>
+  {% for crumb in unidad.breadcrumb[1:] %}
+    <span>/</span>
+    <span>{{ crumb }}</span>
+  {% endfor %}
+</nav>
+
+<header class="lesson-header">
+  <div>
+    <h1>{{ unidad.title }}</h1>
+    <div class="muted">
+      Fuente: <a href="/libro/{{ unidad.doc }}">{{ unidad.doc }}</a> (págs. {{ unidad.pages[0] }}–{{ unidad.pages[1] }})
+      {% if unidad.source_url %} · <a href="{{ unidad.source_url }}" target="_blank" rel="noopener">URL original</a>{% endif %}
+    </div>
+    {% if unidad.temas %}
+      <div style="margin-top:0.5rem;display:flex;gap:0.4rem;flex-wrap:wrap;">
+        {% for t in unidad.temas %}
+          <a class="badge badge-accent" href="/ejercicios?tema={{ t }}">{{ t }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <button
+      type="button"
+      class="btn"
+      data-unit-seen-btn="{{ unidad.id }}"
+      onclick="window.EYM.toggleSeenUnit('{{ unidad.id }}', '{{ unidad.title|replace("'", "") }}')"
+    >Marcar como vista</button>
+    <a class="btn" href="/editar/{{ unidad.id }}">Editar</a>
+  </div>
+</header>
+
+<div class="lesson-layout {% if unidad.figures %}has-figures{% endif %}">
+  <div>
+    <article class="panel lesson-content">
+      {{ unidad.content_md | md_latex | safe }}
+    </article>
+
+    {% if unidad.exercises %}
+      <section style="margin-top:1.75rem;">
+        <h2>Ejercicios asociados ({{ unidad.exercises|length }})</h2>
+        {% for ej in unidad.exercises %}
+          {% include "partials/ejercicio_card.html" %}
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    <nav class="lesson-nav" aria-label="Navegación de lecciones">
+      <div>
+        {% if unidad.prev_unit %}
+          <a class="btn" href="/leccion/{{ unidad.prev_unit.id }}">Anterior: {{ unidad.prev_unit.title }}</a>
+        {% endif %}
+      </div>
+      <div>
+        {% if unidad.next_unit %}
+          <a class="btn btn-primary" href="/leccion/{{ unidad.next_unit.id }}">Siguiente: {{ unidad.next_unit.title }}</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+
+  {% if unidad.figures %}
+    <aside class="figures-aside" aria-label="Figuras de la lección">
+      <h2 style="margin-top:0;font-size:1.05rem;">Figuras ({{ unidad.figures|length }})</h2>
+      {% for fig in unidad.figures %}
+        <figure class="figure-thumb">
+          <img src="{{ fig.url }}" alt="{{ fig.caption or ('Figura página ' ~ fig.page) }}" loading="lazy">
+          <figcaption>{{ fig.caption or ('Figura en página ' ~ fig.page) }}</figcaption>
+        </figure>
+      {% endfor %}
+    </aside>
+  {% endif %}
+</div>
+{% endblock %}

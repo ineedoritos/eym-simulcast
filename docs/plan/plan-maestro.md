@@ -19,22 +19,22 @@ Convertir el material de Electricidad y Magnetismo (material de cátedra + libro
   - [x] ADR-001 a ADR-005 registrados.
 - **Dependencias:** ninguna.
 
-### Fase 1 — Pipeline base de corpus (Escena A) — siguiente
-- **Puente provisional ya disponible:** `pipeline/modo_texto.py` → `docs/corpus/texto/` con el texto de los 60 canónicos (sin figuras/OCR/LLM; ADR-007).
-- **Entregables:** `pipeline/comun.py`, `00_inventario.py`; `10_extraer.py` nivel 0 con figuras raster y vectoriales; `40_indexar.py` + `kb.py`; `50_calidad.py` mínimo.
+### Fase 1 — Pipeline base de corpus (Escena A) — completada
+- **Puente provisional disponible:** `pipeline/modo_texto.py` → `docs/corpus/texto/` con el texto de los 60 canónicos (sin figuras/OCR/LLM; ADR-007).
+- **Entregables:** `pipeline/comun.py`, `00_inventario.py`; `10_extraer.py` nivel 0 + mix con figuras raster y vectoriales; `40_indexar.py` + `kb.py`; `50_calidad.py` mínimo.
 - **Criterios de aceptación:**
-  - [ ] `python pipeline/00_inventario.py` genera `data/catalogo.json` con 60 documentos canónicos, 8 duplicados exactos y 8 casi duplicados por texto mapeados a su canónico.
-  - [ ] Se extraen correctamente `discusion-01` y `guia-lab-02` (texto, páginas, figuras con pie) con estado `extraido`.
-  - [ ] `kb.py buscar "coulomb"` devuelve resultados desde `data/eym.sqlite`.
-  - [ ] Reejecutar sin cambios no reprocesa (caché por hash) ni duplica filas.
+  - [x] `python pipeline/00_inventario.py` genera `data/catalogo.json` con 60 documentos canónicos, 8 duplicados exactos y 8 casi duplicados por texto mapeados a su canónico.
+  - [x] Se extraen correctamente `discusion-01` y `guia-lab-02` (texto, páginas, figuras con pie) con estado `extraido`.
+  - [x] `kb.py buscar "coulomb"` devuelve resultados desde `data/eym.sqlite`.
+  - [x] Reejecutar sin cambios no reprocesa (caché por hash) ni duplica filas.
 - **Dependencias:** ninguna (solo PyMuPDF, ya instalado).
 
-### Fase 2 — Segmentación y ejercicios del material de cátedra
-- **Entregables:** `20_segmentar.py` (discusiones, guías, rúbricas, presentaciones por diapositiva); `30_ejercicios.py` heurístico sobre discusiones/repasos/evaluaciones digitales; actualización del ledger.
+### Fase 2 — Segmentación y ejercicios del material de cátedra — completada
+- **Entregables:** `pipeline/esquemas.py` (Pydantic v2); `20_segmentar.py` (discusiones, guías, rúbricas, presentaciones por diapositiva, libros, imágenes); `30_ejercicios.py` heurístico sobre discusiones/repasos/evaluaciones digitales; integración en `40_indexar.py` + `kb.py` + ledger.
 - **Criterios de aceptación:**
-  - [ ] Cada página de cada documento procesado pertenece a una unidad o figura como `ignorada`.
-  - [ ] `discusion-01` produce ejercicios numerados válidos según Pydantic, con figuras asociadas.
-  - [ ] Ejercicios sin solución en la fuente quedan `sin_solucion` (no se inventan).
+  - [x] Cada página de cada documento procesado pertenece a una unidad o figura como `ignorada`.
+  - [x] `discusion-01` produce ejercicios numerados válidos según Pydantic, con figuras asociadas.
+  - [x] Ejercicios sin solución en la fuente quedan `sin_solucion` (no se inventan).
 - **Dependencias:** Fase 1.
 
 ### Fase 3 — Nivel 1: presentaciones, clases y escaneos
@@ -53,13 +53,13 @@ Convertir el material de Electricidad y Magnetismo (material de cátedra + libro
   - [ ] Se puede consultar un tema del libro vía `kb.py` sin abrir el PDF.
 - **Dependencias:** Fase 3 (al menos nivel 1 operativo para páginas con fórmulas).
 
-### Fase 5 — Web de estudio (Escena B)
-- **Entregables:** API FastAPI (`data/eym.sqlite` + `/media`) corriendo nativamente en local; frontend HTML/JS ligero (Jinja2/HTMX + KaTeX) con catálogo por temas y por fuente, lección, ejercicios con "Ver solución", buscador, progreso local, editor (`/editar/:id`) e ingesta/scraping (`/ingestar`, ver `docs/diseno/ingesta-web.md`).
+### Fase 5 — Web de estudio (Escena B) — implementada
+- **Entregables:** API FastAPI (`backend/app.py`, `data/eym.sqlite` + `/media`) corriendo nativamente en local; frontend HTML/JS ligero (Jinja2/HTMX + KaTeX) con catálogo por temas y por fuente, lección, ejercicios con "Ver solución", buscador, progreso local, editor (`/editar/:id`, `/nuevo`) e ingesta/scraping (`/ingestar`, ver `docs/diseno/ingesta-web.md`).
 - **Criterios de aceptación:**
-  - [ ] Estudiante ve una lección completa con fórmulas y figuras en móvil y escritorio (modo claro/oscuro).
-  - [ ] Ejercicio oculta la solución y la revela paso a paso (o marca *"Sin solución en la fuente"*).
-  - [ ] Buscador global conectado a FTS5.
-  - [ ] Contenido nuevo creado desde `/editar/:id` o ingestado/scrapeado desde `/ingestar` persiste y se navega sin login.
+  - [x] Estudiante ve una lección completa con fórmulas y figuras en móvil y escritorio (modo claro/oscuro).
+  - [x] Ejercicio oculta la solución y la revela paso a paso (o marca *"Sin solución en la fuente"*).
+  - [x] Buscador global conectado a FTS5.
+  - [x] Contenido nuevo creado desde `/editar/:id` o ingestado/scrapeado desde `/ingestar` persiste y se navega sin login.
 - **Dependencias:** Fase 2 (para tener datos reales) en adelante.
 
 ## Riesgos y mitigación

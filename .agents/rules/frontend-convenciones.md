@@ -6,7 +6,7 @@ description: "Convenciones de frontend para la web de estudio EYM; se activa al 
 
 # Convenciones de frontend (Escena B)
 
-> El stack web aún no está decidido (`docs/arquitectura/stack.md`). Cuando se elija, actualiza esta regla con las herramientas reales.
+> Stack web vigente (ADR-008): **FastAPI + Jinja2/HTMX + KaTeX** servido localmente desde `backend/` (`backend/templates/`, `backend/static/`), sin build de Node separado ni panel admin.
 
 - Sigue las guías visuales de `docs/diseno/ui-guidelines.md` y el mapa de páginas de `docs/diseno/paginas.md`.
 - Las fórmulas se renderizan con **KaTeX** a partir de `$...$` (en línea) y `$$...$$` (bloque). No inventes otro delimitador.

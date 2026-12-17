@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Ingestar material — EYM SIMULCAST{% endblock %}
+{% block content %}
+<h1>Ingestar material nuevo</h1>
+<p class="muted">
+  Sube archivos locales (<strong>PDF, PNG, JPEG</strong>) o pega una <strong>URL web pública</strong>.
+  Todo se guarda en <code>data/</code> y se indexa automáticamente en <code>data/eym.sqlite</code>.
+</p>
+
+<div id="ingest-feedback"></div>
+
+<section class="grid-2" style="margin-bottom:1.5rem;align-items:start;">
+  <form id="file-ingest-form" class="panel" enctype="multipart/form-data">
+    <h2 style="margin-top:0;font-size:1.05rem;">Subir archivo (PDF / imagen)</h2>
+
+    <div class="form-group">
+      <label for="f-file">Archivo (.pdf, .png, .jpg, .jpeg)</label>
+      <input id="f-file" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg" required>
+    </div>
+
+    <div class="form-group">
+      <label for="f-kind">Tipo de material</label>
+      <select id="f-kind" name="kind">
+        <option value="libro">Libro de texto</option>
+        <option value="leccion">Apuntes / Lección</option>
+        <option value="discusion">Discusión / Problemario</option>
+        <option value="guia_lab">Guía de laboratorio</option>
+        <option value="rubrica">Rúbrica</option>
+        <option value="presentacion">Presentación</option>
+        <option value="clase">Clase de teórico</option>
+        <option value="repaso">Repaso</option>
+        <option value="evaluacion">Evaluación</option>
+        <option value="imagen">Imagen</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="f-collection">Carpeta / Colección (ej. <code>libros</code>, <code>calculo</code>, <code>mock-eym</code>)</label>
+      <input id="f-collection" name="collection" type="text" list="collections-list" placeholder="Ej. libros (se crea si no existe)">
+      <datalist id="collections-list">
+        <option value="libros">Libros de texto</option>
+        <option value="mock-eym">Mock EYM</option>
+        <option value="general">General</option>
+        {% for col in collections %}
+          <option value="{{ col.slug }}">{{ col.nombre }}</option>
+        {% endfor %}
+      </datalist>
+    </div>
+
+    <div class="form-group">
+      <label for="f-title">Título opcional</label>
+      <input id="f-title" name="title" type="text" placeholder="Se infiere del nombre de archivo si se deja vacío">
+    </div>
+
+    <div class="form-group">
+      <label for="f-ut">Unidad temática (opcional)</label>
+      <select id="f-ut" name="unidad_tematica">
+        <option value="">Detectar automáticamente</option>
+        {% for ut in unidades_tematicas %}
+          <option value="{{ ut.clave }}">Unidad {{ ut.romano }} — {{ ut.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button class="btn btn-primary" type="submit">Subir y procesar</button>
+  </form>
+
+  <form id="url-ingest-form" class="panel">
+    <h2 style="margin-top:0;font-size:1.05rem;">Scrapear URL web pública</h2>
+
+    <div class="form-group">
+      <label for="u-url">URL (http:// o https://)</label>
+      <input id="u-url" name="url" type="url" required placeholder="https://es.wikipedia.org/wiki/Ley_de_Gauss">
+    </div>
+
+    <div class="form-group">
+      <label for="u-kind">Tipo</label>
+      <select id="u-kind" name="kind">
+        <option value="recurso_web">Recurso web</option>
+        <option value="leccion">Lección</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="u-collection">Carpeta / Colección</label>
+      <input id="u-collection" type="text" list="collections-list" value="recursos-web" placeholder="Ej. recursos-web, calculo…">
+    </div>
+
+    <div class="form-group">
+      <label for="u-title">Título opcional</label>
+      <input id="u-title" name="title" type="text" placeholder="Se usa el &lt;title&gt; de la página si se deja vacío">
+    </div>
+
+    <button class="btn btn-primary" type="submit">Capturar e indexar URL</button>
+    <p class="muted" style="margin:0.65rem 0 0;font-size:0.82rem;">
+      Solo páginas HTML públicas accesibles directamente (sin evadir CAPTCHAs ni muros de pago).
+    </p>
+  </form>
+</section>
+
+<section class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+    <h2 style="margin:0;font-size:1.05rem;">Cola de trabajos de ingesta</h2>
+    <button
+      class="btn btn-sm"
+      type="button"
+      hx-get="/ingestar/jobs"
+      hx-target="#ingest-jobs-container"
+      hx-swap="outerHTML"
+    >Actualizar</button>
+  </div>
+  {% include "partials/ingest_jobs.html" %}
+</section>
+
+<script>
+  function feedbackIngesta(tipo, msg) {
+    document.getElementById("ingest-feedback").innerHTML = `<div class="alert alert-${tipo}">${msg}</div>`;
+  }
+
+  function refrescarCola() {
+    if (window.htmx) {
+      window.htmx.ajax("GET", "/ingestar/jobs", { target: "#ingest-jobs-container", swap: "outerHTML" });
+    } else {
+      window.location.reload();
+    }
+  }
+
+  document.getElementById("file-ingest-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const formData = new FormData(ev.target);
+    const resp = await fetch("/api/ingest/file", { method: "POST", body: formData });
+    const data = await resp.json();
+    if (!resp.ok) {
+      feedbackIngesta("err", data.detail || "Error al subir archivo.");
+      return;
+    }
+    feedbackIngesta("ok", data.duplicate ? data.message : `Trabajo #${data.run_id} iniciado para <code>${data.slug}</code>.`);
+    ev.target.reset();
+    refrescarCola();
+  });
+
+  document.getElementById("url-ingest-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const payload = {
+      url: document.getElementById("u-url").value.trim(),
+      kind: document.getElementById("u-kind").value,
+      collection: document.getElementById("u-collection").value.trim() || "recursos-web",
+      title: document.getElementById("u-title").value.trim() || null,
+    };
+    const resp = await fetch("/api/ingest/url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      feedbackIngesta("err", data.detail || "Error al lanzar scraping.");
+      return;
+    }
+    feedbackIngesta("ok", `Trabajo #${data.run_id} en cola para <code>${data.url}</code>.`);
+    ev.target.reset();
+    refrescarCola();
+  });
+</script>
+{% endblock %}

@@ -66,6 +66,7 @@ FUENTES_MATEMATICAS_RE = re.compile(
 SALTOS_MULTIPLES_RE = re.compile(r"\n{3,}")
 ESPACIOS_LINEA_RE = re.compile(r"[ \t]+")
 TABLA_MD_RE = re.compile(r"^\s*\|.+\|\s*\n\s*\|[\s:|-]+\|", re.MULTILINE)
+TABLA_MENCION_RE = re.compile(r"\b(?:tabla|cuadro)\s*(?:no\.?|n°|#)?\s*\d+\b", re.IGNORECASE)
 
 
 def _limpiar_texto_md(texto: str) -> str:
@@ -88,10 +89,12 @@ def detectar_needs_formula(page: pymupdf.Page, texto: str) -> bool:
 def _tiene_tablas_pagina(
     page: pymupdf.Page, texto_md: str, kind: str = ""
 ) -> bool:
-    """Detecta si una página contiene tablas para delegarla a MarkItDown."""
+    """Detecta si una página contiene tablas para buscar su imagen o usar MarkItDown."""
     if kind == "rubrica":
         return True
     if TABLA_MD_RE.search(texto_md):
+        return True
+    if TABLA_MENCION_RE.search(texto_md):
         return True
     try:
         tablas = page.find_tables()
@@ -100,6 +103,81 @@ def _tiene_tablas_pagina(
     except Exception:
         pass
     return False
+
+
+def _renderizar_tablas_como_imagenes(
+    page: pymupdf.Page,
+    page_num: int,
+    slug: str,
+    images_dir: Path,
+    hashes_guardados: dict[str, str],
+    orden_inicial: int = 0,
+    fallbacks_pagina: bool = False,
+) -> list[dict[str, Any]]:
+    """Si una página tiene tablas sin imagen ni Markdown, recorta la tabla como PNG."""
+    figuras: list[dict[str, Any]] = []
+    try:
+        tablas = page.find_tables()
+        bboxes = [pymupdf.Rect(t.bbox) for t in (tablas.tables if tablas else [])]
+    except Exception:
+        bboxes = []
+
+    if not bboxes:
+        if fallbacks_pagina:
+            images_dir.mkdir(parents=True, exist_ok=True)
+            pix = page.get_pixmap(dpi=VECTOR_DPI, alpha=False)
+            png_bytes = pix.tobytes("png")
+            img_hash = hashlib.sha256(png_bytes).hexdigest()[:10]
+            if img_hash not in hashes_guardados:
+                nombre = f"p{page_num:04d}_tab{orden_inicial + 1:02d}_{img_hash}.png"
+                (images_dir / nombre).write_bytes(png_bytes)
+                hashes_guardados[img_hash] = f"images/{nombre}"
+                figuras.append(
+                    {
+                        "id": f"{slug}:fig:{page_num}:{orden_inicial + 1}",
+                        "doc": slug,
+                        "page": page_num,
+                        "file": f"images/{nombre}",
+                        "url": f"/media/{slug}/images/{nombre}",
+                        "kind": "pagina_completa",
+                        "caption": f"Tabla / Rúbrica (página {page_num})",
+                        "caption_inferido": True,
+                        "bbox": [0.0, 0.0, round(page.rect.width, 2), round(page.rect.height, 2)],
+                        "width": pix.width,
+                        "height": pix.height,
+                    }
+                )
+        return figuras
+
+    images_dir.mkdir(parents=True, exist_ok=True)
+    for idx, rect in enumerate(bboxes, start=orden_inicial + 1):
+        clip = (rect + (-6, -6, 6, 6)) & page.rect
+        if clip.width < 40 or clip.height < 30:
+            continue
+        pix = page.get_pixmap(dpi=VECTOR_DPI, clip=clip, alpha=False)
+        png_bytes = pix.tobytes("png")
+        img_hash = hashlib.sha256(png_bytes).hexdigest()[:10]
+        if img_hash in hashes_guardados:
+            continue
+        nombre = f"p{page_num:04d}_tab{idx:02d}_{img_hash}.png"
+        (images_dir / nombre).write_bytes(png_bytes)
+        hashes_guardados[img_hash] = f"images/{nombre}"
+        figuras.append(
+            {
+                "id": f"{slug}:fig:{page_num}:{idx}",
+                "doc": slug,
+                "page": page_num,
+                "file": f"images/{nombre}",
+                "url": f"/media/{slug}/images/{nombre}",
+                "kind": "vector",
+                "caption": f"Tabla (página {page_num})",
+                "caption_inferido": True,
+                "bbox": [round(clip.x0, 2), round(clip.y0, 2), round(clip.x1, 2), round(clip.y1, 2)],
+                "width": pix.width,
+                "height": pix.height,
+            }
+        )
+    return figuras
 
 
 def extraer_pagina_con_markitdown(
@@ -537,6 +615,9 @@ def _intercalar_figuras_en_markdown(
                 break
 
         if idx_encontrado != -1:
+            # Nunca insertar una imagen en medio de una tabla Markdown
+            while idx_encontrado + 1 < len(lineas) and lineas[idx_encontrado + 1].lstrip().startswith("|"):
+                idx_encontrado += 1
             inserciones_despues_de.setdefault(idx_encontrado, []).append(marcador)
         else:
             al_final.append(marcador)
@@ -943,6 +1024,41 @@ def extraer_documento_nivel0(
                 repo_root=repo_root,
             )
             texto_md = res_pag["texto_md"]
+
+            # Regla de tablas: buscar imagen primero; si no está, usar MarkItDown (y en rúbricas/tablas vectoriales sin bbox, renderizar respaldo visual)
+            if _tiene_tablas_pagina(page, texto_md, doc_kind):
+                tiene_img_tabla = any(
+                    "tabla" in str(f.get("caption", "")).lower()
+                    or "rúbrica" in str(f.get("caption", "")).lower()
+                    or f.get("kind") == "pagina_completa"
+                    for f in figs_pag
+                )
+                if not tiene_img_tabla and res_pag["table_extractor"] != "markitdown":
+                    texto_mk = extraer_pagina_con_markitdown(
+                        pdf_doc, page_idx, markitdown_client=markitdown_client
+                    )
+                    if texto_mk:
+                        texto_md = texto_mk
+                        res_pag["table_extractor"] = "markitdown"
+
+                if not tiene_img_tabla and (
+                    doc_kind == "rubrica"
+                    or (res_pag["table_extractor"] != "markitdown" and not figs_pag)
+                ):
+                    figs_tab = _renderizar_tablas_como_imagenes(
+                        page,
+                        page_num,
+                        slug,
+                        images_dir,
+                        hashes_guardados,
+                        orden_inicial=len(figs_pag),
+                        fallbacks_pagina=(doc_kind == "rubrica"),
+                    )
+                    if figs_tab:
+                        figs_pag.extend(figs_tab)
+                        for idx_f, fig in enumerate(figs_pag, start=1):
+                            fig["id"] = f"{slug}:fig:{page_num}:{idx_f}"
+                        figuras_por_pagina[page_num] = figs_pag
 
             if usar_mineru and (res_pag["needs_formula"] or not res_pag["legibilidad"]["entendible"]):
                 paginas_para_mineru.append(page_idx)

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }} — EYM SIMULCAST{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Migas de pan">
+  <a href="/">Catálogo</a>
+  <span>/</span>
+  <span>{{ doc.title }}</span>
+</nav>
+
+<section class="panel" style="margin-bottom:1.25rem;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+    <div>
+      <h1 style="margin:0 0 0.25rem;">{{ doc.title }}</h1>
+      <div class="muted">
+        Slug: <code>{{ doc.slug }}</code> · Tipo: <span class="badge">{{ doc.kind }}</span> ·
+        {{ doc.pages }} págs · Estado: <code>{{ doc.estado }}</code>
+        {% if doc.source_url %} · <a href="{{ doc.source_url }}" target="_blank" rel="noopener">Fuente web</a>{% endif %}
+      </div>
+    </div>
+    <a class="btn" href="/ejercicios?doc={{ doc.slug }}">Ver ejercicios de esta fuente</a>
+  </div>
+</section>
+
+{% if not doc.units %}
+  <section class="panel empty-state">
+    <p>Este documento aún no tiene unidades segmentadas.</p>
+  </section>
+{% else %}
+  <ol style="list-style:none;padding:0;display:flex;flex-direction:column;gap:0.65rem;">
+    {% for u in doc.units %}
+      <li class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+        <div>
+          <a href="/leccion/{{ u.id }}"><strong>{{ u.order }}. {{ u.title }}</strong></a>
+          <div class="muted">Págs {{ u.pages[0] }}–{{ u.pages[1] }} · {{ u.exercises_count }} ejercicio(s)</div>
+        </div>
+        <div style="display:flex;gap:0.4rem;">
+          <a class="btn btn-sm" href="/leccion/{{ u.id }}">Abrir</a>
+          <a class="btn btn-sm" href="/editar/{{ u.id }}">Editar</a>
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% endif %}
+{% endblock %}

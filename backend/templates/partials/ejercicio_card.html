@@ -1,0 +1,70 @@
+<article class="exercise-card" id="ex-{{ loop.index if loop is defined else ej.numero }}">
+  <div class="exercise-head">
+    <div>
+      <strong>Ejercicio {{ ej.numero }}: {{ ej.titulo }}</strong>
+      <div class="muted">
+        Fuente: <a href="/libro/{{ ej.doc }}">{{ ej.doc }}</a> (pág. {{ ej.source.page }})
+        {% if ej.dificultad %} <span class="badge">{{ ej.dificultad }}</span>{% endif %}
+      </div>
+    </div>
+    <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+      {% if ej.solucion.estado == 'completa' %}
+        <span class="badge badge-ok">Solución completa</span>
+      {% elif ej.solucion.estado == 'parcial' %}
+        <span class="badge badge-warn">Respuesta disponible</span>
+      {% else %}
+        <span class="badge">Sin solución en la fuente</span>
+      {% endif %}
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-ex-solved-btn="{{ ej.id }}"
+        onclick="window.EYM.toggleSolvedExercise('{{ ej.id }}', '{{ ej.titulo|replace("'", "") }}')"
+      >Marcar resuelto</button>
+    </div>
+  </div>
+
+  <div class="lesson-content" style="margin-top:0.75rem;">
+    {{ ej.enunciado_md | md_latex | safe }}
+  </div>
+
+  {% if ej.solucion.estado == 'sin_solucion' %}
+    <div style="margin-top:0.85rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+      <span class="muted">Sin solución en la fuente.</span>
+      <a class="btn btn-sm" href="/editar/{{ ej.unit_id }}">Completar solución</a>
+    </div>
+  {% else %}
+    {% set sol_dom_id = 'sol-' ~ (ej.id | replace(':', '-') | replace('#', '-') | replace('/', '-')) %}
+    <div style="margin-top:0.85rem;">
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        data-sol-target="{{ sol_dom_id }}"
+        aria-expanded="false"
+        onclick="window.EYM.toggleSolution(this)"
+      >Ver solución</button>
+    </div>
+
+    <div id="{{ sol_dom_id }}" class="solution-box" hidden>
+      {% for paso in ej.solucion.pasos %}
+        <div class="step-item">
+          <div><strong>Paso {{ paso.n }}: {{ paso.titulo }}</strong></div>
+          {% if paso.latex and ('$' in paso.latex or '\\' in paso.latex or '=' in paso.latex) %}
+            <div style="margin:0.35rem 0;">$${{ paso.latex | replace('%', '\\%') }}$$</div>
+          {% endif %}
+          <div class="lesson-content">{{ paso.explicacion | md_latex | safe }}</div>
+        </div>
+      {% endfor %}
+
+      {% if ej.solucion.respuesta_final_latex %}
+        <div class="final-answer">
+          {% if '\\' in ej.solucion.respuesta_final_latex or '^' in ej.solucion.respuesta_final_latex or '_' in ej.solucion.respuesta_final_latex %}
+            Respuesta final: {{ ej.solucion.respuesta_final_latex }}
+          {% else %}
+            Respuesta final: {{ ej.solucion.respuesta_final_latex }}
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</article>

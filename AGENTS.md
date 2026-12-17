@@ -5,7 +5,7 @@ Proyecto de **Electricidad y Magnetismo (EYM)** (Universidad Don Bosco). Dos esc
 - **Escena A — Corpus:** convertir libros (700–900 pp), presentaciones, guías, rúbricas, discusiones, evaluaciones y fotos en Markdown + LaTeX + figuras + JSON de lecciones/ejercicios, con **extracción local y casi cero tokens de LLM**. Ver `docs/corpus/`.
 - **Escena B — Web:** plataforma de estudio para ver lecciones con fórmulas (KaTeX), resolver ejercicios con soluciones paso a paso y añadir contenido. Ver `docs/diseno/` y `docs/producto/`.
 
-Estado actual: **documentación y arquitectura listas y versionadas en GitHub (`ineedoritos/eym-simulcast`); pipeline oficial aún sin implementar**. Existe un puente provisional de solo texto del corpus en `docs/corpus/texto/` (`pipeline/modo_texto.py`, ADR-007).
+Estado actual: **Fases 0–2 del pipeline (`pipeline/`) y Fase 5 web local (`backend/` FastAPI + Jinja2/HTMX + KaTeX) implementadas y probadas con `pytest`**. Fases 3–4 (lote masivo nivel 1 y libros de 700–900 pp) quedan pendientes de las decisiones #12 y #16. El puente provisional de solo texto sigue disponible en `docs/corpus/texto/` (`pipeline/modo_texto.py`, ADR-007).
 
 ## Regla de oro
 
