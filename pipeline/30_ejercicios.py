@@ -50,7 +50,7 @@ RESPUESTA_MARCADOR_RE = re.compile(
     r"(?im)^(?:#{1,4}\s*)?(?:\*{1,2})?(respuesta(?:\s+final)?|resp\.?|r/)(?:\*{1,2})?\s*[:.\-]?\s*(.+)$"
 )
 RESPUESTA_INLINE_R_RE = re.compile(
-    r"(?im)(?:^|\s)(?:\*{1,2})?R/\s*(.+?)(?:\*{1,2})?\s*$"
+    r"(?im)(?:^|\s|<br\s*/?>)(?:#{1,4}\s*)?(?:\*{1,2})?R\s*/\s*(.+?)(?:\*{1,2})?(?=<br\s*/?>|<!--\s*End of picture text\s*-->|$)"
 )
 RESPUESTA_FINAL_ITEM_RE = re.compile(
     r"^(?:#{1,4}\s*)?(\d{1,3})\s*[\)\.\-]\s*(.*)$"
@@ -113,14 +113,17 @@ def _parsear_respuestas_finales(respuestas_md: str) -> dict[str, str]:
         if not re.match(r"^(?:#{1,3}\s*)?(?:[*_`]|</?u>|\s)*RESPUESTAS\b", ln.strip(), re.IGNORECASE)
     ]
     texto = "\n".join(lineas_sin_header)
+    texto = re.sub(r"<!--.*?-->", " ", texto, flags=re.DOTALL)
+    texto = re.sub(r"<br\s*/?>", " ", texto, flags=re.IGNORECASE)
     texto = re.sub(r"</?u>", "", texto, flags=re.IGNORECASE)
     texto = re.sub(r"<sup>\s*(?:\*\*)?\s*([^<]+?)\s*(?:\*\*)?\s*</sup>", r"^{\1}", texto, flags=re.IGNORECASE)
     texto = re.sub(r"<sub>\s*(?:\*\*)?\s*([^<]+?)\s*(?:\*\*)?\s*</sub>", r"_{\1}", texto, flags=re.IGNORECASE)
+    texto = re.sub(r"!\[[^\]]*\]\([^)]+\)", " ", texto)
     texto = texto.replace("**", "")
     texto = re.sub(r"(?m)^\s*-\s+", "", texto)
     texto = re.sub(r"\s+", " ", texto).strip()
 
-    patron = re.compile(r"(?:^|\s)(\d{1,3})\)\s+")
+    patron = re.compile(r"(?<!\w)(\d{1,3})\)\s+")
     matches = list(patron.finditer(texto))
     if not matches:
         return {}
@@ -138,8 +141,11 @@ def _parsear_respuestas_finales(respuestas_md: str) -> dict[str, str]:
 
 def _normalizar_respuesta_texto(texto: str) -> str:
     """Limpia etiquetas HTML simples y normaliza potencias básicas para mostrar."""
-    limpio = re.sub(r"<sup>\s*([^<]+?)\s*</sup>", r"^{\1}", texto, flags=re.IGNORECASE)
+    limpio = re.sub(r"<!--.*?-->", " ", texto, flags=re.DOTALL)
+    limpio = re.sub(r"<br\s*/?>", " ", limpio, flags=re.IGNORECASE)
+    limpio = re.sub(r"<sup>\s*([^<]+?)\s*</sup>", r"^{\1}", limpio, flags=re.IGNORECASE)
     limpio = re.sub(r"<sub>\s*([^<]+?)\s*</sub>", r"_{\1}", limpio, flags=re.IGNORECASE)
+    limpio = limpio.replace("**", "")
     limpio = re.sub(r"\s+", " ", limpio).strip()
     return limpio
 
