@@ -3,6 +3,9 @@
 > **Estado:** vigente · Última actualización: 2026-12-16 · Entrevista `planear-web` cerrada.
 
 ## Escena A — MVP del corpus (prioridad 1)
+
+> **Rol del corpus inicial (mock y señal Lean UX):** la carpeta `EYM-20261216T210421Z-1-001/EYM/` actúa como **mock / banco de pruebas de contexto**, no como el fin último del sistema. El producto está pensado para ingestar/scrapear cualquier material nuevo del usuario (libros en `data/raw/libros/`, PDFs sueltos y URLs web). **Señal medible de Lean UX:** si el programa logra ingestar/scrapear ese corpus mock de extremo a extremo (extracción, ejercicios, SQLite y visualización/gestión en la web), queda validado para procesar cualquier fuente real a futuro.
+
 **Dentro:**
 - Inventario y dedupe del material fuente (`data/catalogo.json`, ledger en `docs/corpus/progreso.md`).
 - Extracción **nivel 0** (PyMuPDF4LLM) de guías de laboratorio, rúbricas, discusiones y repasos → Markdown + figuras.
