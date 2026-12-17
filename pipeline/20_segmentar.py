@@ -38,14 +38,20 @@ from pipeline.esquemas import ManifiestoUnidades, Unidad
 PAGE_MARKER_RE = re.compile(r"<!--\s*page:\s*(\d+)\s*-->")
 MD_HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 PROBLEMA_RE = re.compile(
-    r"^(?:[-*]\s+)?(?:#{1,3}\s*)?(?:\*{1,2})?(?:(?:problema|ejercicio|pregunta)\s*(?:no\.?|n°|#)?\s*)?(\d{1,3})\s*(?:[\.\)]|\-(?!\d))\s*(?:\*{1,2})?\s*(.+)$",
+    r"^(?:[-*]\s+)?(?:#{1,3}\s*)?(?:\*{1,2})?(?:(?:problema|ejercicio|pregunta)\s*(?:no\.?|n°|#)?\s*)?(\d{1,3})\s*(?:[\.\)](?=\s|\*)|\-(?!\d))\s*(?:\*{1,2})?\s*(.+)$",
     re.IGNORECASE,
 )
 RESPUESTAS_SECCION_RE = re.compile(
     r"^(?:#{1,3}\s*)?(?:[*_`]|</?u>|\s)*RESPUESTAS(?:\s+(?:DE\s+)?(?:LA\s+)?DISCUSI[OÓ]N\s*\d*)?(?:[*_`]|</?u>|\s|:)*$",
     re.IGNORECASE,
 )
-SUBSECCION_NUM_RE = re.compile(r"^\d+\.\d+\s+[A-ZÁÉÍÓÚÑ]")
+SUBSECCION_NUM_RE = re.compile(
+    r"^(?:#{1,4}\s*)?(?:[*_`]|</?u>|\s)*\d+\.\d+(?:\.\d+)?\.?\s+[A-ZÁÉÍÓÚÑ]"
+)
+UNIDAD_ENCABEZADO_RE = re.compile(
+    r"^(?:#{1,4}\s*)?(?:[*_`]|</?u>|\s)*UNIDAD\s+[IVX0-9]+",
+    re.IGNORECASE,
+)
 GUIA_SECCION_KEYWORDS = (
     "COMPETENCIA",
     "INDICADOR DE LOGRO",
@@ -279,8 +285,8 @@ def _segmentar_discusion(
                     actual["lineas"].append("")
                 continue
 
-            # Detectar subtema (e.g. "UNIDAD I: ...", "1.6 Ley de Coulomb.")
-            if re.match(r"^UNIDAD\s+[IVX0-9]+", s, re.IGNORECASE) or SUBSECCION_NUM_RE.match(s):
+            # Detectar subtema (e.g. "UNIDAD I: ...", "**2.1 Trabajo...**", "2.1.2 Diferencia...")
+            if UNIDAD_ENCABEZADO_RE.match(s) or SUBSECCION_NUM_RE.match(s):
                 subtema_actual = _resumir_titulo(s, 80)
                 if actual is None:
                     preambulo_lineas.append((pag, s))

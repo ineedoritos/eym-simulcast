@@ -186,3 +186,100 @@ TAREA PREVIA
             units_dir=units_dir,
             repo_root=tmp_path,
         )
+
+
+def test_segmentar_evita_falsos_positivos_subsecciones_y_decimales(tmp_path: Path):
+    ext_dir = tmp_path / "extracted"
+    units_dir = tmp_path / "units"
+    d2 = ext_dir / "discusion-02"
+    escribir_texto(
+        d2 / "doc.md",
+        """<!-- page: 1 -->
+**UNIDAD II: POTENCIAL ELÉCTRICO**
+**2.1 Trabajo hecho en un campo eléctrico.**
+1. Deducir una expresión para el trabajo eléctrico.
+25.5 nC 17.2 nC -19.2 nC 14.6 cm x
+### 2.1.2 Diferencia de potencial.
+2. Un protón se mueve en la región de un campo eléctrico uniforme.
+""",
+    )
+    escribir_json(d2 / "figures.json", [])
+    escribir_json(d2 / "state.json", {"pages": {"1": {"estado": "ok"}}})
+
+    m = seg.segmentar_documento(
+        "discusion-02",
+        doc_meta={"kind": "discusion", "title": "Discusión 2", "pages": 1},
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        repo_root=tmp_path,
+    )
+    assert [u.id for u in m.units] == [
+        "discusion-02::problema-01",
+        "discusion-02::problema-02",
+    ]
+    assert m.ignored_pages == []
+    # El texto con 25.5 nC debe permanecer dentro del problema 1
+    p1_md = (tmp_path / m.units[0].markdown_file).read_text(encoding="utf-8")
+    assert "25.5 nC" in p1_md
+    assert "2.1.2 Diferencia de potencial." in m.units[1].breadcrumb[-2]
+
+
+def test_segmentar_rubrica_presentacion_e_imagen(tmp_path: Path):
+    ext_dir = tmp_path / "extracted"
+    units_dir = tmp_path / "units"
+
+    # Rúbrica
+    r1 = ext_dir / "rubrica-lab-01"
+    escribir_texto(
+        r1 / "doc.md",
+        "<!-- page: 1 -->\n| Criterio | Excelente |\n|---|---|\n| Medición | 10 |\n<!-- page: 2 -->\n",
+    )
+    escribir_json(r1 / "figures.json", [])
+    escribir_json(r1 / "state.json", {"pages": {"1": {"estado": "ok"}, "2": {"estado": "ok"}}})
+    mr = seg.segmentar_documento(
+        "rubrica-lab-01",
+        doc_meta={"kind": "rubrica", "title": "Rúbrica 1", "pages": 2},
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        repo_root=tmp_path,
+    )
+    assert len(mr.units) == 1
+    assert mr.units[0].id == "rubrica-lab-01::criterios"
+    assert mr.ignored_pages == [2]
+
+    # Presentación (con página 2 vacía que debe marcarse ignorada)
+    p1 = ext_dir / "semana-01"
+    escribir_texto(
+        p1 / "doc.md",
+        "<!-- page: 1 -->\n# Ley de Coulomb\nFuerza entre cargas.\n<!-- page: 2 -->\n<!-- page: 3 -->\nPrincipio de superposición.\n",
+    )
+    escribir_json(p1 / "figures.json", [])
+    escribir_json(
+        p1 / "state.json",
+        {"pages": {"1": {"estado": "ok"}, "2": {"estado": "ok"}, "3": {"estado": "ok"}}},
+    )
+    mp = seg.segmentar_documento(
+        "semana-01",
+        doc_meta={"kind": "presentacion", "title": "Semana 1", "pages": 3},
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        repo_root=tmp_path,
+    )
+    assert [u.id for u in mp.units] == ["semana-01::slide-001", "semana-01::slide-003"]
+    assert mp.ignored_pages == [2]
+
+    # Imagen
+    img = ext_dir / "foto-pizarra"
+    escribir_texto(img / "doc.md", "<!-- page: 1 -->\n")
+    escribir_json(img / "figures.json", [])
+    escribir_json(img / "state.json", {"pages": {"1": {"estado": "ok"}}})
+    mi = seg.segmentar_documento(
+        "foto-pizarra",
+        doc_meta={"kind": "imagen", "title": "Foto pizarra", "pages": 1},
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        repo_root=tmp_path,
+    )
+    assert len(mi.units) == 1
+    assert mi.units[0].id == "foto-pizarra::imagen-01"
+    assert mi.ignored_pages == []
