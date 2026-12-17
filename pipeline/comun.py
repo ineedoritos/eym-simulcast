@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
 import unicodedata
 from hashlib import sha256
@@ -94,3 +95,45 @@ def escribir_texto(ruta: str | Path, contenido: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(contenido, encoding="utf-8", newline="\n")
     return path
+
+
+def normalizar_documento(
+    doc: dict[str, Any], *, repo_root: Path = REPO_ROOT
+) -> tuple[str, Path]:
+    """Copia un documento canónico a su ``raw_path`` sin tocar el original.
+
+    Si el archivo destino ya existe con el mismo ``sha256``, no se recopia.
+    Devuelve ``("copiado" | "omitido", ruta_destino)``.
+    """
+    origen = resolver_ruta(doc["source_path"], base=repo_root)
+    destino = resolver_ruta(doc["raw_path"], base=repo_root)
+    if not origen.is_file():
+        raise FileNotFoundError(f"No existe el archivo fuente: {origen}")
+
+    hash_esperado = doc.get("sha256")
+    if destino.is_file() and hash_esperado and sha256_archivo(destino) == hash_esperado:
+        return "omitido", destino
+
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(origen, destino)
+    return "copiado", destino
+
+
+def normalizar_catalogo(
+    catalogo: dict[str, Any],
+    *,
+    repo_root: Path = REPO_ROOT,
+    slugs: set[str] | None = None,
+) -> dict[str, int]:
+    """Normaliza a ``data/raw/`` todos los documentos canónicos del catálogo."""
+    contadores = {"total": 0, "copiados": 0, "omitidos": 0}
+    for doc in catalogo.get("documentos", []):
+        if slugs is not None and doc.get("slug") not in slugs:
+            continue
+        contadores["total"] += 1
+        estado, _ = normalizar_documento(doc, repo_root=repo_root)
+        if estado == "copiado":
+            contadores["copiados"] += 1
+        else:
+            contadores["omitidos"] += 1
+    return contadores

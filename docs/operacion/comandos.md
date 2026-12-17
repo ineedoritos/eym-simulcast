@@ -82,11 +82,15 @@ python pipeline/modo_texto.py --help
 python pipeline/00_inventario.py
 python pipeline/00_inventario.py --help
 
-# Etapas 2–7 (previstas)
-# Extracción por documento (nivel 0 por defecto; nivel 1 para diapositivas/escaneos)
-python pipeline/10_extraer.py --doc discusion-01
-python pipeline/10_extraer.py --solo-pendientes
+# Etapas 1–2 (implementadas, nivel 0): normalización a data/raw/ y extracción digital_texto → data/extracted/<slug>/
+python pipeline/10_extraer.py --solo-normalizar
+python pipeline/10_extraer.py --doc discusion-01 --doc guia-lab-02
+python pipeline/10_extraer.py --solo-pendientes --tipo guia_lab --limite 3
+python pipeline/10_extraer.py --doc discusion-01 --forzar
+# Limitación actual: solo procesa documentos clase `digital_texto` (nivel 0);
+# presentaciones, clases, escaneos e imágenes (niveles 1–3) se omiten hasta Fase 3.
 
+# Etapas 3–7 (previstas)
 # Segmentación en unidades
 python pipeline/20_segmentar.py --doc discusion-01
 

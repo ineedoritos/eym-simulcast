@@ -9,7 +9,8 @@
 
 | Estado | Docs |
 |---|---|
-| `pendiente` | 60 |
+| `pendiente` | 58 |
+| `extraido` | 2 |
 | `ok` | 0 |
 | `revisar` / `error` | 0 |
 
@@ -20,7 +21,7 @@ Aparte: 8 duplicados exactos y 8 casi duplicados por texto (ignorados; ver final
 
 | slug | tipo | págs | clase | nivel | estado | notas |
 |---|---|---|---|---|---|---|
-| discusion-01 | discusion | 10 | digital_texto | 0 | pendiente | N1, unidad I |
+| discusion-01 | discusion | 10 | digital_texto | 0 | extraido | N1, unidad I; 13 figuras |
 | discusion-02 | discusion | 6 | digital_texto | 0 | pendiente | |
 | discusion-03 | discusion | 6 | digital_texto | 0 | pendiente | |
 | discusion-04 | discusion | 6 | digital_texto | 0 | pendiente | |
@@ -32,7 +33,7 @@ Aparte: 8 duplicados exactos y 8 casi duplicados por texto (ignorados; ver final
 | slug | tipo | págs | clase | nivel | estado | notas |
 |---|---|---|---|---|---|---|
 | guia-lab-01 | guia_lab | 7 | digital_texto | 0 | pendiente | |
-| guia-lab-02 | guia_lab | 5 | digital_texto | 0 | pendiente | |
+| guia-lab-02 | guia_lab | 5 | digital_texto | 0 | extraido | 23 figuras |
 | guia-lab-03 | guia_lab | 5 | digital_texto | 0 | pendiente | |
 | guia-lab-04 | guia_lab | 6 | digital_texto | 0 | pendiente | |
 | guia-lab-05 | guia_lab | 5 | digital_texto | 0 | pendiente | |

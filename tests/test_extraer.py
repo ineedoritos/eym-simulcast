@@ -1,0 +1,172 @@
+"""Pruebas unitarias para normalización y extracción nivel 0 (pipeline/10_extraer.py)."""
+from __future__ import annotations
+
+import importlib
+import io
+import json
+import re
+from pathlib import Path
+
+import pymupdf
+from PIL import Image
+
+from pipeline.comun import normalizar_catalogo, sha256_archivo
+
+extraer = importlib.import_module("pipeline.10_extraer")
+
+
+def _png_bytes(width: int, height: int, color: tuple[int, int, int] = (30, 90, 180)) -> bytes:
+    """Genera un PNG en memoria con las dimensiones indicadas."""
+    buf = io.BytesIO()
+    Image.new("RGB", (width, height), color=color).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _crear_pdf_prueba(ruta: Path) -> None:
+    """Crea un PDF sintético con texto, imagen grande, icono, fórmula y vector."""
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    doc = pymupdf.open()
+
+    # Página 1: texto digital + imagen grande (>=120px) + icono (<120px) + pie
+    p1 = doc.new_page(width=595, height=842)
+    p1.insert_text((72, 72), "Ley de Coulomb y cargas puntuales en el vacio.", fontsize=12)
+    p1.insert_image(pymupdf.Rect(72, 110, 272, 270), stream=_png_bytes(200, 160, (20, 100, 160)))
+    p1.insert_text((72, 285), "Figura 1.1: Circuito de prueba", fontsize=10)
+    # Icono pequeno (<120x120 px) que debe filtrarse
+    p1.insert_image(pymupdf.Rect(400, 110, 440, 150), stream=_png_bytes(40, 40, (200, 40, 40)))
+
+    # Página 2: texto con símbolo matemático + diagrama vectorial agrupado
+    p2 = doc.new_page(width=595, height=842)
+    p2.insert_text((72, 72), "Flujo electrico: E · dA = q / ε0 (± 5 µC)", fontsize=12)
+    shape = p2.new_shape()
+    shape.draw_rect(pymupdf.Rect(100, 150, 260, 270))
+    shape.draw_line((100, 150), (260, 270))
+    shape.draw_line((100, 270), (260, 150))
+    shape.draw_circle((180, 210), 30)
+    shape.draw_rect(pymupdf.Rect(150, 180, 210, 240))
+    shape.finish(color=(0, 0, 0), width=1.5)
+    shape.commit()
+
+    doc.save(ruta)
+    doc.close()
+
+
+def test_normalizar_catalogo_e_idempotencia(tmp_path: Path) -> None:
+    fuente = tmp_path / "fuente" / "doc.pdf"
+    _crear_pdf_prueba(fuente)
+    digest = sha256_archivo(fuente)
+
+    catalogo = {
+        "documentos": [
+            {
+                "slug": "doc-prueba",
+                "kind": "discusion",
+                "source_path": "fuente/doc.pdf",
+                "raw_path": "data/raw/discusiones/doc-prueba.pdf",
+                "sha256": digest,
+                "clase": "digital_texto",
+                "pages": 2,
+                "estado": "pendiente",
+            }
+        ]
+    }
+
+    res1 = normalizar_catalogo(catalogo, repo_root=tmp_path)
+    assert res1 == {"total": 1, "copiados": 1, "omitidos": 0}
+    destino = tmp_path / "data" / "raw" / "discusiones" / "doc-prueba.pdf"
+    assert destino.is_file()
+    assert sha256_archivo(destino) == digest
+
+    res2 = normalizar_catalogo(catalogo, repo_root=tmp_path)
+    assert res2 == {"total": 1, "copiados": 0, "omitidos": 1}
+
+
+def test_extraccion_nivel0_figuras_filtro_y_cache(tmp_path: Path, monkeypatch) -> None:
+    fuente = tmp_path / "fuente" / "prueba.pdf"
+    _crear_pdf_prueba(fuente)
+    digest = sha256_archivo(fuente)
+
+    doc_meta = {
+        "slug": "doc-prueba",
+        "kind": "discusion",
+        "source_path": "fuente/prueba.pdf",
+        "raw_path": "data/raw/discusiones/doc-prueba.pdf",
+        "sha256": digest,
+        "clase": "digital_texto",
+        "pages": 2,
+        "estado": "pendiente",
+    }
+    extracted_root = tmp_path / "data" / "extracted"
+
+    res1 = extraer.extraer_documento_nivel0(
+        doc_meta, repo_root=tmp_path, extracted_root=extracted_root
+    )
+    assert res1["estado"] == "extraido"
+    assert res1["pages_total"] == 2
+    assert res1["pages_procesadas"] == 2
+    assert res1["pages_cache"] == 0
+
+    out_dir = extracted_root / "doc-prueba"
+    state = json.loads((out_dir / "state.json").read_text(encoding="utf-8"))
+    figs = json.loads((out_dir / "figures.json").read_text(encoding="utf-8"))
+    doc_md = (out_dir / "doc.md").read_text(encoding="utf-8")
+
+    assert state["pages"]["1"]["estado"] == "ok"
+    assert state["pages"]["2"]["estado"] == "ok"
+    assert state["pages"]["1"]["needs_formula"] is False
+    assert state["pages"]["2"]["needs_formula"] is True
+    assert "<!-- page: 1 -->" in doc_md
+    assert "<!-- page: 2 -->" in doc_md
+
+    # El icono de 40x40 px debe haberse filtrado; quedan raster (200x160) y vector
+    kinds = {f["kind"] for f in figs}
+    assert "raster" in kinds
+    assert "vector" in kinds
+    for fig in figs:
+        assert fig["width"] >= 120 and fig["height"] >= 120
+        assert (out_dir / fig["file"]).is_file()
+
+    raster_figs = [f for f in figs if f["kind"] == "raster"]
+    assert len(raster_figs) == 1
+    assert raster_figs[0]["caption"] == "Figura 1.1: Circuito de prueba"
+    assert raster_figs[0]["caption_inferido"] is False
+
+    # Sin figuras huérfanas entre doc.md y figures.json
+    refs_md = set(re.findall(r"!\[[^\]]*\]\((images/[^)]+)\)", doc_md))
+    files_json = {f["file"] for f in figs}
+    assert refs_md == files_json
+
+    # Reejecución sin cambios: 100 % caché, sin duplicar figuras
+    res2 = extraer.extraer_documento_nivel0(
+        doc_meta, repo_root=tmp_path, extracted_root=extracted_root
+    )
+    assert res2["pages_procesadas"] == 0
+    assert res2["pages_cache"] == 2
+    assert res2["figures"] == len(figs)
+
+    # Cambio de hash invalida la caché
+    doc_hash_nuevo = dict(doc_meta, sha256="0" * 64)
+    res3 = extraer.extraer_documento_nivel0(
+        doc_hash_nuevo, repo_root=tmp_path, extracted_root=extracted_root
+    )
+    assert res3["pages_procesadas"] == 2
+    assert res3["figures"] == len(figs)
+
+    # Cambio de versión del extractor invalida la caché
+    monkeypatch.setattr(extraer, "EXTRACTOR_VERSION", "9.9.9-test")
+    res4 = extraer.extraer_documento_nivel0(
+        doc_hash_nuevo, repo_root=tmp_path, extracted_root=extracted_root
+    )
+    assert res4["pages_procesadas"] == 2
+
+
+def test_omitir_documento_nivel_superior(tmp_path: Path) -> None:
+    doc_meta = {
+        "slug": "semana-01-ley-de-coulomb",
+        "kind": "presentacion",
+        "clase": "diapositiva_visual",
+        "pages": 39,
+    }
+    res = extraer.extraer_documento_nivel0(doc_meta, repo_root=tmp_path)
+    assert res["estado"] == "omitido_nivel"
+    assert res["pages_procesadas"] == 0
