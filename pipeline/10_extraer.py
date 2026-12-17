@@ -26,6 +26,7 @@ from typing import Any
 
 import pymupdf
 import pymupdf4llm
+from markitdown import MarkItDown
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -42,7 +43,7 @@ from pipeline.comun import (
     resolver_ruta,
 )
 
-EXTRACTOR_VERSION = "0.1.0-nivel0"
+EXTRACTOR_VERSION = "0.2.0-nivel0-markitdown"
 MIN_FIGURA_PX = 120
 VECTOR_DPI = 150
 VECTOR_MARGEN_AGRUPAR = 20.0
@@ -61,6 +62,7 @@ FUENTES_MATEMATICAS_RE = re.compile(
 )
 SALTOS_MULTIPLES_RE = re.compile(r"\n{3,}")
 ESPACIOS_LINEA_RE = re.compile(r"[ \t]+")
+TABLA_MD_RE = re.compile(r"^\s*\|.+\|\s*\n\s*\|[\s:|-]+\|", re.MULTILINE)
 
 
 def _limpiar_texto_md(texto: str) -> str:
@@ -80,14 +82,64 @@ def detectar_needs_formula(page: pymupdf.Page, texto: str) -> bool:
     return False
 
 
-def extraer_texto_nivel0(
-    pdf_doc: pymupdf.Document, page: pymupdf.Page, page_index: int
-) -> tuple[str, str]:
-    """Extrae Markdown de una página en nivel 0.
+def _tiene_tablas_pagina(
+    page: pymupdf.Page, texto_md: str, kind: str = ""
+) -> bool:
+    """Detecta si una página contiene tablas para delegarla a MarkItDown."""
+    if kind == "rubrica":
+        return True
+    if TABLA_MD_RE.search(texto_md):
+        return True
+    try:
+        tablas = page.find_tables()
+        if tablas and len(tablas.tables) > 0:
+            return True
+    except Exception:
+        pass
+    return False
 
-    Devuelve ``(markdown, estado_pagina)`` donde ``estado_pagina`` es ``"ok"``
-    o ``"revisar"`` si se usó el respaldo por bloques.
+
+def extraer_pagina_con_markitdown(
+    pdf_doc: pymupdf.Document,
+    page_index: int,
+    *,
+    markitdown_client: MarkItDown | None = None,
+) -> str | None:
+    """Extrae una página PDF individual usando Microsoft MarkItDown."""
+    single_doc = pymupdf.open()
+    try:
+        single_doc.insert_pdf(pdf_doc, from_page=page_index, to_page=page_index)
+        pdf_bytes = single_doc.tobytes()
+    finally:
+        single_doc.close()
+
+    cliente = markitdown_client or MarkItDown()
+    try:
+        resultado = cliente.convert_stream(
+            io.BytesIO(pdf_bytes), file_extension=".pdf"
+        )
+        texto = getattr(resultado, "text_content", "")
+        if isinstance(texto, str) and texto.strip():
+            return _limpiar_texto_md(texto)
+    except Exception:
+        return None
+    return None
+
+
+def extraer_texto_nivel0(
+    pdf_doc: pymupdf.Document,
+    page: pymupdf.Page,
+    page_index: int,
+    *,
+    kind: str = "",
+    markitdown_client: MarkItDown | None = None,
+) -> tuple[str, str, str]:
+    """Extrae Markdown de una página en nivel 0 (usando MarkItDown si hay tablas).
+
+    Devuelve ``(markdown, estado_pagina, table_extractor)``.
     """
+    texto_base = ""
+    estado_base = "revisar"
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
@@ -102,15 +154,28 @@ def extraer_texto_nivel0(
         if isinstance(chunks, list) and chunks:
             texto = chunks[0].get("text", "")
             if isinstance(texto, str):
-                return _limpiar_texto_md(texto), "ok"
+                texto_base = _limpiar_texto_md(texto)
+                estado_base = "ok"
     except Exception:
         pass
 
-    bloques = page.get_text("blocks")
-    bloques_texto = [b for b in bloques if len(b) >= 7 and b[6] == 0 and str(b[4]).strip()]
-    bloques_texto.sort(key=lambda b: (round(float(b[1]), 1), round(float(b[0]), 1)))
-    partes = [str(b[4]).strip() for b in bloques_texto]
-    return _limpiar_texto_md("\n\n".join(partes)), "revisar"
+    if estado_base != "ok":
+        bloques = page.get_text("blocks")
+        bloques_texto = [
+            b for b in bloques if len(b) >= 7 and b[6] == 0 and str(b[4]).strip()
+        ]
+        bloques_texto.sort(key=lambda b: (round(float(b[1]), 1), round(float(b[0]), 1)))
+        partes = [str(b[4]).strip() for b in bloques_texto]
+        texto_base = _limpiar_texto_md("\n\n".join(partes))
+
+    if _tiene_tablas_pagina(page, texto_base, kind):
+        texto_mk = extraer_pagina_con_markitdown(
+            pdf_doc, page_index, markitdown_client=markitdown_client
+        )
+        if texto_mk:
+            return texto_mk, "ok", "markitdown"
+
+    return texto_base, estado_base, "none"
 
 
 def _bloques_texto_pagina(page: pymupdf.Page) -> list[tuple[pymupdf.Rect, str]]:
@@ -518,6 +583,8 @@ def extraer_documento_nivel0(
         pages_procesadas = 0
         pages_cache = 0
         prev_pages = state_prev.get("pages", {})
+        markitdown_client = MarkItDown()
+        doc_kind = str(doc.get("kind", ""))
 
         for page_idx in range(total_pages):
             page_num = page_idx + 1
@@ -537,7 +604,13 @@ def extraer_documento_nivel0(
                 continue
 
             page = pdf_doc[page_idx]
-            texto_md, estado_pag = extraer_texto_nivel0(pdf_doc, page, page_idx)
+            texto_md, estado_pag, table_extractor = extraer_texto_nivel0(
+                pdf_doc,
+                page,
+                page_idx,
+                kind=doc_kind,
+                markitdown_client=markitdown_client,
+            )
             needs_formula = detectar_needs_formula(page, texto_md)
             bloques_texto = _bloques_texto_pagina(page)
 
@@ -565,6 +638,7 @@ def extraer_documento_nivel0(
                 "estado": estado_pag,
                 "chars": len(texto_md),
                 "needs_formula": needs_formula,
+                "table_extractor": table_extractor,
                 "figures_count": len(figs_pag),
                 "markdown_file": f"pages/p{page_num:04d}.md",
             }

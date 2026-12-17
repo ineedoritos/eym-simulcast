@@ -9,8 +9,8 @@
 
 | Estado | Docs |
 |---|---|
-| `pendiente` | 58 |
-| `extraido` | 2 |
+| `pendiente` | 57 |
+| `extraido` | 3 |
 | `ok` | 0 |
 | `revisar` / `error` | 0 |
 
@@ -46,7 +46,7 @@ Aparte: 8 duplicados exactos y 8 casi duplicados por texto (ignorados; ver final
 
 | slug | tipo | págs | clase | nivel | estado | notas |
 |---|---|---|---|---|---|---|
-| rubrica-lab-01 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
+| rubrica-lab-01 | rubrica | 2 | digital_texto | 0 | extraido | contiene tablas; 7 figuras (MarkItDown) |
 | rubrica-lab-02 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
 | rubrica-lab-03 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |
 | rubrica-lab-04 | rubrica | 2 | digital_texto | 0 | pendiente | contiene tablas |

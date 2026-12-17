@@ -4,7 +4,7 @@
 
 ## Entorno (verificado)
 - Python 3.12.5 / 3.13.5 · `uv` 0.13.1 · Node 26 · `sqlite3` CLI disponible (WinGet).
-- Dependencias mínimas del pipeline declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `pydantic`, `pillow`, sin `torch`/`CUDA`) y grupo `dev` (`pytest`). `fastapi` aún no está instalado.
+- Dependencias mínimas del pipeline declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `markitdown[pdf]`, `pydantic`, `pillow`, sin `torch`/`CUDA`) y grupo `dev` (`pytest`). `fastapi` aún no está instalado.
 - Crear entorno virtual e instalar dependencias (incluido `pytest` en `dev`) desde la raíz del repo:
 
 ```powershell
@@ -87,7 +87,7 @@ python pipeline/10_extraer.py --solo-normalizar
 python pipeline/10_extraer.py --doc discusion-01 --doc guia-lab-02
 python pipeline/10_extraer.py --solo-pendientes --tipo guia_lab --limite 3
 python pipeline/10_extraer.py --doc discusion-01 --forzar
-# Limitación actual: solo procesa documentos clase `digital_texto` (nivel 0);
+# Limitación actual: solo procesa documentos clase `digital_texto` (nivel 0, con `markitdown[pdf]` automático en páginas con tablas);
 # presentaciones, clases, escaneos e imágenes (niveles 1–3) se omiten hasta Fase 3.
 
 # Etapas 3–7 (previstas)

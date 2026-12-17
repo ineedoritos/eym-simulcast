@@ -170,3 +170,57 @@ def test_omitir_documento_nivel_superior(tmp_path: Path) -> None:
     res = extraer.extraer_documento_nivel0(doc_meta, repo_root=tmp_path)
     assert res["estado"] == "omitido_nivel"
     assert res["pages_procesadas"] == 0
+
+
+def test_tablas_usan_markitdown_automaticamente(tmp_path: Path) -> None:
+    fuente = tmp_path / "fuente" / "con_tabla.pdf"
+    fuente.parent.mkdir(parents=True, exist_ok=True)
+    pdf = pymupdf.open()
+
+    # Página 1: sin tabla
+    p1 = pdf.new_page(width=595, height=842)
+    p1.insert_text((72, 72), "Introduccion sin tablas.", fontsize=12)
+
+    # Página 2: tabla con cuadrícula explícita + celdas
+    p2 = pdf.new_page(width=595, height=842)
+    x0, y0, col_w, row_h = 72, 100, 140, 28
+    shape = p2.new_shape()
+    for r in range(3):
+        for c in range(2):
+            shape.draw_rect(
+                pymupdf.Rect(x0 + c * col_w, y0 + r * row_h, x0 + (c + 1) * col_w, y0 + (r + 1) * row_h)
+            )
+    shape.finish(color=(0, 0, 0), width=1.0)
+    shape.commit()
+    p2.insert_text((x0 + 8, y0 + 18), "Magnitud", fontsize=10)
+    p2.insert_text((x0 + col_w + 8, y0 + 18), "Unidad", fontsize=10)
+    p2.insert_text((x0 + 8, y0 + row_h + 18), "Carga", fontsize=10)
+    p2.insert_text((x0 + col_w + 8, y0 + row_h + 18), "C", fontsize=10)
+    p2.insert_text((x0 + 8, y0 + 2 * row_h + 18), "Campo", fontsize=10)
+    p2.insert_text((x0 + col_w + 8, y0 + 2 * row_h + 18), "N/C", fontsize=10)
+
+    pdf.save(fuente)
+    pdf.close()
+
+    doc_meta = {
+        "slug": "doc-con-tabla",
+        "kind": "guia_lab",
+        "source_path": "fuente/con_tabla.pdf",
+        "raw_path": "data/raw/guias/doc-con-tabla.pdf",
+        "sha256": sha256_archivo(fuente),
+        "clase": "digital_texto",
+        "pages": 2,
+        "estado": "pendiente",
+    }
+    extracted_root = tmp_path / "data" / "extracted"
+    res = extraer.extraer_documento_nivel0(
+        doc_meta, repo_root=tmp_path, extracted_root=extracted_root
+    )
+    assert res["estado"] == "extraido"
+
+    state = json.loads((extracted_root / "doc-con-tabla" / "state.json").read_text(encoding="utf-8"))
+    doc_md = (extracted_root / "doc-con-tabla" / "doc.md").read_text(encoding="utf-8")
+    assert state["pages"]["1"]["table_extractor"] == "none"
+    assert state["pages"]["2"]["table_extractor"] == "markitdown"
+    assert "Magnitud" in doc_md
+    assert "Unidad" in doc_md
