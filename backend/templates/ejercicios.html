@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Banco de ejercicios — EYM SIMULCAST{% endblock %}
+{% block content %}
+<h1>Banco de ejercicios ({{ total }})</h1>
+
+<form class="card" method="get" action="/ejercicios" style="margin-bottom:1.25rem;">
+  <div class="grid-3">
+    <div class="form-group">
+      <label for="doc">Fuente</label>
+      <select id="doc" name="doc">
+        <option value="">Todas</option>
+        {% for d in docs %}
+          <option value="{{ d.slug }}" {% if doc_filter == d.slug %}selected{% endif %}>{{ d.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="tema">Tema (slug)</label>
+      <input id="tema" type="text" name="tema" value="{{ tema_filter }}" placeholder="Ej. ley-de-coulomb">
+    </div>
+    <div class="form-group">
+      <label for="estado">Estado de solución</label>
+      <select id="estado" name="estado">
+        <option value="">Todos</option>
+        <option value="completa" {% if estado_filter == 'completa' %}selected{% endif %}>Completa</option>
+        <option value="parcial" {% if estado_filter == 'parcial' %}selected{% endif %}>Parcial</option>
+        <option value="sin_solucion" {% if estado_filter == 'sin_solucion' %}selected{% endif %}>Sin solución en la fuente</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Filtrar</button>
+  <a class="btn" href="/ejercicios">Limpiar</a>
+</form>
+
+{% if not ejercicios %}
+  <section class="card empty-state">
+    <p>No hay ejercicios que coincidan con el filtro actual.</p>
+  </section>
+{% else %}
+  {% for ej in ejercicios %}
+    {% include "partials/ejercicio_card.html" %}
+  {% endfor %}
+{% endif %}
+{% endblock %}

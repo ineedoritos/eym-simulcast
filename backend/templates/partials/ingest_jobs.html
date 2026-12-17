@@ -1,0 +1,56 @@
+<div
+  id="ingest-jobs-container"
+  {% if has_active %}
+    hx-get="/ingestar/jobs"
+    hx-trigger="every 2.5s"
+    hx-swap="outerHTML"
+  {% endif %}
+>
+  {% if not jobs %}
+    <p class="empty-state">No hay trabajos de ingesta registrados todavía.</p>
+  {% else %}
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.88rem;">
+        <thead>
+          <tr style="text-align:left;border-bottom:1px solid var(--border);">
+            <th style="padding:0.45rem;">#</th>
+            <th style="padding:0.45rem;">Tipo</th>
+            <th style="padding:0.45rem;">Fuente / Slug</th>
+            <th style="padding:0.45rem;">Estado</th>
+            <th style="padding:0.45rem;">Conteos</th>
+            <th style="padding:0.45rem;">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for j in jobs %}
+            <tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:0.45rem;">{{ j.id }}</td>
+              <td style="padding:0.45rem;"><span class="badge">{{ j.run_type }}</span></td>
+              <td style="padding:0.45rem;">
+                {% if j.slug %}
+                  <a href="/libro/{{ j.slug }}"><strong>{{ j.slug }}</strong></a><br>
+                {% endif %}
+                <span class="muted">{{ j.source }}</span>
+              </td>
+              <td style="padding:0.45rem;">
+                {% if j.status == 'ok' %}
+                  <span class="badge badge-ok">{{ j.status }}</span>
+                {% elif j.status == 'error' %}
+                  <span class="badge badge-err">{{ j.status }}</span>
+                {% elif j.status == 'revisar' %}
+                  <span class="badge badge-warn">{{ j.status }}</span>
+                {% else %}
+                  <span class="badge badge-accent">{{ j.status }} ({{ j.stage }})</span>
+                {% endif %}
+              </td>
+              <td style="padding:0.45rem;">
+                {{ j.pages_count }} págs · {{ j.units_count }} u · {{ j.exercises_count }} ej
+              </td>
+              <td style="padding:0.45rem;" class="muted">{{ j.message }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>

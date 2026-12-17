@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Mi progreso — EYM SIMULCAST{% endblock %}
+{% block content %}
+<h1>Mi progreso local</h1>
+<p class="muted">Guardado únicamente en este navegador (<code>localStorage</code>), sin cuentas ni servidor externo.</p>
+
+<section
+  id="progress-summary"
+  class="grid-2"
+  data-total-units="{{ total_units }}"
+  data-total-exercises="{{ total_exercises }}"
+  style="margin-bottom:1.25rem;"
+>
+  <article class="card">
+    <h2 style="margin-top:0;font-size:1.05rem;">Lecciones vistas</h2>
+    <p id="prog-units-stat" style="font-weight:700;font-size:1.15rem;margin:0.3rem 0;">0 / {{ total_units }}</p>
+    <div class="progress-bar"><div id="prog-units-bar" class="progress-fill" style="width:0%"></div></div>
+    <ul id="prog-units-list" style="margin-top:0.85rem;padding-left:1.2rem;"></ul>
+  </article>
+
+  <article class="card">
+    <h2 style="margin-top:0;font-size:1.05rem;">Ejercicios resueltos</h2>
+    <p id="prog-ex-stat" style="font-weight:700;font-size:1.15rem;margin:0.3rem 0;">0 / {{ total_exercises }}</p>
+    <div class="progress-bar"><div id="prog-ex-bar" class="progress-fill" style="width:0%"></div></div>
+    <ul id="prog-ex-list" style="margin-top:0.85rem;padding-left:1.2rem;"></ul>
+  </article>
+</section>
+
+<button
+  type="button"
+  class="btn btn-danger"
+  onclick="if(confirm('¿Reiniciar todo tu progreso local?')) window.EYM.resetProgress();"
+>Reiniciar progreso local</button>
+{% endblock %}

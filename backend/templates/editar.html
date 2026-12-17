@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}{% if es_nuevo %}Nueva lección{% else %}Editar {{ unidad.title }}{% endif %} — EYM SIMULCAST{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+  <h1 style="margin:0;">{% if es_nuevo %}Crear nueva lección{% else %}Editar lección{% endif %}</h1>
+  {% if not es_nuevo %}
+    <a class="btn" href="/leccion/{{ unidad.id }}">← Ver lección</a>
+  {% endif %}
+</div>
+
+<div id="editor-feedback"></div>
+
+<section class="grid-2" style="align-items:start;">
+  <form id="unit-form" class="card">
+    <h2 style="margin-top:0;font-size:1.05rem;">Contenido de la lección</h2>
+    <input type="hidden" id="u-id" value="{{ unidad.id if unidad else '' }}">
+
+    <div class="form-group">
+      <label for="u-doc">Documento / slug de colección</label>
+      <input id="u-doc" type="text" required value="{{ unidad.doc if unidad else 'notas-personales' }}" list="docs-list">
+      <datalist id="docs-list">
+        {% for d in docs %}
+          <option value="{{ d.slug }}">{{ d.title }}</option>
+        {% endfor %}
+      </datalist>
+    </div>
+
+    <div class="form-group">
+      <label for="u-title">Título</label>
+      <input id="u-title" type="text" required value="{{ unidad.title if unidad else '' }}" placeholder="Ej. Ley de Gauss en simetría esférica">
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="u-kind">Tipo</label>
+        <select id="u-kind">
+          {% for k in ['leccion','discusion','guia_lab','presentacion','clase','libro','repaso','evaluacion','recurso_web'] %}
+            <option value="{{ k }}" {% if (unidad and unidad.kind == k) or (not unidad and k == 'leccion') %}selected{% endif %}>{{ k }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="u-temas">Temas (separados por coma, kebab-case)</label>
+        <input id="u-temas" type="text" value="{{ unidad.temas|join(', ') if unidad else '' }}" placeholder="ley-de-gauss, campo-electrico">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="u-md">Markdown + LaTeX (<code>$...$</code> y <code>$$...$$</code>)</label>
+      <textarea id="u-md" rows="12" required placeholder="Escribe el contenido en Markdown y fórmulas KaTeX…">{{ unidad.content_md if unidad else '' }}</textarea>
+    </div>
+
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <button class="btn btn-primary" type="submit">Guardar lección</button>
+      <button class="btn" type="button" onclick="actualizarVistaPrevia()">Previsualizar KaTeX</button>
+      <a class="btn" href="{% if unidad %}/leccion/{{ unidad.id }}{% else %}/{% endif %}">Cancelar</a>
+    </div>
+  </form>
+
+  <div class="card">
+    <h2 style="margin-top:0;font-size:1.05rem;">Vista previa KaTeX</h2>
+    <div id="katex-preview" class="lesson-content">
+      <p class="muted">Escribe en el editor para previsualizar el contenido y las fórmulas.</p>
+    </div>
+  </div>
+</section>
+
+{% if not es_nuevo %}
+<section class="card" style="margin-top:1.5rem;">
+  <h2 style="margin-top:0;font-size:1.1rem;">Ejercicios de esta lección</h2>
+
+  {% if unidad.exercises %}
+    <div style="margin-bottom:1.25rem;display:flex;flex-direction:column;gap:0.5rem;">
+      {% for ej in unidad.exercises %}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding:0.55rem 0.75rem;background:var(--surface-alt);border-radius:7px;flex-wrap:wrap;">
+          <div>
+            <strong>#{{ ej.numero }} {{ ej.titulo }}</strong>
+            <span class="badge">{{ ej.solucion.estado }}</span>
+          </div>
+          <div style="display:flex;gap:0.4rem;">
+            <button type="button" class="btn btn-sm" onclick='cargarEjercicioEnForm({{ ej | tojson }})'>Cargar para editar</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="eliminarEjercicio('{{ ej.id }}')">Eliminar</button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <form id="exercise-form">
+    <h3 style="margin-top:0;font-size:1rem;">Añadir / editar ejercicio</h3>
+    <input type="hidden" id="ex-id" value="">
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label for="ex-num">Número</label>
+        <input id="ex-num" type="text" required value="1">
+      </div>
+      <div class="form-group">
+        <label for="ex-title">Título</label>
+        <input id="ex-title" type="text" required placeholder="Ej. Fuerza entre dos cargas">
+      </div>
+      <div class="form-group">
+        <label for="ex-estado">Estado de solución</label>
+        <select id="ex-estado" onchange="toggleCamposSolucion()">
+          <option value="sin_solucion">Sin solución en la fuente</option>
+          <option value="parcial">Parcial</option>
+          <option value="completa">Completa</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="ex-enunciado">Enunciado (Markdown + LaTeX)</label>
+      <textarea id="ex-enunciado" rows="4" required></textarea>
+    </div>
+
+    <div id="ex-solucion-campos" hidden>
+      <div class="form-group">
+        <label for="ex-resp">Respuesta final en LaTeX (opcional)</label>
+        <input id="ex-resp" type="text" placeholder="Ej. F = 9.0 \times 10^{-3}\,\mathrm{N}">
+      </div>
+      <div class="form-group">
+        <label for="ex-pasos">Pasos (uno por línea con formato: <code>Título | LaTeX opcional | Explicación</code>)</label>
+        <textarea id="ex-pasos" rows="5" placeholder="Datos | q_1 = 2\,\mu\mathrm{C} | Convertimos las cargas al SI."></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0.5rem;">
+      <button class="btn btn-primary" type="submit">Guardar ejercicio</button>
+      <button class="btn" type="button" onclick="limpiarFormEjercicio()">Nuevo ejercicio</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<script>
+  function mostrarFeedback(tipo, mensaje) {
+    const el = document.getElementById("editor-feedback");
+    el.innerHTML = `<div class="alert alert-${tipo}">${mensaje}</div>`;
+  }
+
+  function actualizarVistaPrevia() {
+    const raw = document.getElementById("u-md").value || "";
+    const box = document.getElementById("katex-preview");
+    box.textContent = raw;
+    box.innerHTML = box.innerHTML.replace(/\n/g, "<br>");
+    if (window.EYM) window.EYM.renderMath(box);
+  }
+
+  document.getElementById("u-md").addEventListener("input", actualizarVistaPrevia);
+  document.addEventListener("DOMContentLoaded", actualizarVistaPrevia);
+
+  document.getElementById("unit-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const uid = document.getElementById("u-id").value.trim();
+    const payload = {
+      doc: document.getElementById("u-doc").value.trim(),
+      title: document.getElementById("u-title").value.trim(),
+      kind: document.getElementById("u-kind").value,
+      temas: document.getElementById("u-temas").value.split(",").map(s => s.trim()).filter(Boolean),
+      content_md: document.getElementById("u-md").value,
+    };
+    const url = uid ? `/api/units/${encodeURIComponent(uid)}` : "/api/units";
+    const method = uid ? "PUT" : "POST";
+    const resp = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      mostrarFeedback("err", `Error al guardar: ${JSON.stringify(data.detail || data)}`);
+      return;
+    }
+    mostrarFeedback("ok", `Guardado correctamente. <a href="/leccion/${data.id}">Abrir lección →</a>`);
+    if (!uid && data.id) {
+      window.location.href = `/editar/${data.id}`;
+    }
+  });
+
+  function toggleCamposSolucion() {
+    const sel = document.getElementById("ex-estado");
+    const box = document.getElementById("ex-solucion-campos");
+    if (!sel || !box) return;
+    if (sel.value === "sin_solucion") box.setAttribute("hidden", "");
+    else box.removeAttribute("hidden");
+  }
+
+  function limpiarFormEjercicio() {
+    document.getElementById("ex-id").value = "";
+    document.getElementById("ex-num").value = "1";
+    document.getElementById("ex-title").value = "";
+    document.getElementById("ex-enunciado").value = "";
+    document.getElementById("ex-estado").value = "sin_solucion";
+    document.getElementById("ex-resp").value = "";
+    document.getElementById("ex-pasos").value = "";
+    toggleCamposSolucion();
+  }
+
+  function cargarEjercicioEnForm(ej) {
+    document.getElementById("ex-id").value = ej.id;
+    document.getElementById("ex-num").value = ej.numero;
+    document.getElementById("ex-title").value = ej.titulo;
+    document.getElementById("ex-enunciado").value = ej.enunciado_md;
+    document.getElementById("ex-estado").value = ej.solucion.estado;
+    document.getElementById("ex-resp").value = ej.solucion.respuesta_final_latex || "";
+    document.getElementById("ex-pasos").value = (ej.solucion.pasos || [])
+      .map(p => `${p.titulo} | ${p.latex || ""} | ${p.explicacion}`)
+      .join("\n");
+    toggleCamposSolucion();
+  }
+
+  async function eliminarEjercicio(exId) {
+    if (!confirm("¿Eliminar este ejercicio?")) return;
+    const resp = await fetch(`/api/exercises/${encodeURIComponent(exId)}`, { method: "DELETE" });
+    if (resp.ok) window.location.reload();
+  }
+
+  const exForm = document.getElementById("exercise-form");
+  if (exForm) {
+    exForm.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const exId = document.getElementById("ex-id").value.trim();
+      const estado = document.getElementById("ex-estado").value;
+      const pasosRaw = document.getElementById("ex-pasos").value.trim();
+      let pasos = [];
+      let respFinal = null;
+      if (estado !== "sin_solucion") {
+        respFinal = document.getElementById("ex-resp").value.trim() || null;
+        pasos = pasosRaw.split("\n").filter(Boolean).map((linea, idx) => {
+          const partes = linea.split("|").map(s => s.trim());
+          return {
+            n: idx + 1,
+            titulo: partes[0] || `Paso ${idx + 1}`,
+            latex: partes[1] || "",
+            explicacion: partes[2] || partes[0] || `Paso ${idx + 1}`,
+          };
+        });
+      }
+      const payload = {
+        unit_id: document.getElementById("u-id").value.trim(),
+        numero: document.getElementById("ex-num").value.trim(),
+        titulo: document.getElementById("ex-title").value.trim(),
+        enunciado_md: document.getElementById("ex-enunciado").value,
+        solucion: {
+          estado,
+          respuesta_final_latex: respFinal,
+          pasos,
+        },
+      };
+      const url = exId ? `/api/exercises/${encodeURIComponent(exId)}` : "/api/exercises";
+      const method = exId ? "PUT" : "POST";
+      const resp = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        mostrarFeedback("err", `Error en ejercicio: ${JSON.stringify(data.detail || data)}`);
+        return;
+      }
+      window.location.reload();
+    });
+  }
+</script>
+{% endblock %}

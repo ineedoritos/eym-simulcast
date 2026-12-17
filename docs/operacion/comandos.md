@@ -1,10 +1,10 @@
 # Comandos y operación
 
-> **Estado:** parcial (GitHub configurado; pipeline y web previstos) · Última actualización: 2026-12-16 · Los scripts de `pipeline/` se implementan en la Fase 1 (ver `docs/plan/plan-maestro.md`); al crearlos, sustituir "previsto" por comandos reales.
+> **Estado:** vigente (GitHub, pipeline Fases 1–2 y web Escena B implementados) · Última actualización: 2026-12-16
 
 ## Entorno (verificado)
 - Python 3.12.5 / 3.13.5 · `uv` 0.13.1 · Node 26 · `sqlite3` CLI disponible (WinGet).
-- Dependencias mínimas del pipeline declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `markitdown[pdf]`, `pydantic`, `pillow`, sin `torch`/`CUDA`) y grupo `dev` (`pytest`). `fastapi` aún no está instalado.
+- Dependencias declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `markitdown[pdf]`, `pydantic`, `pillow`, `fastapi`, `uvicorn`, `jinja2`, `python-multipart`, `httpx`, `beautifulsoup4`, `markdown`, sin `torch`/`CUDA`) y grupo `dev` (`pytest`).
 - Crear entorno virtual e instalar dependencias (incluido `pytest` en `dev`) desde la raíz del repo:
 
 ```powershell
@@ -104,36 +104,48 @@ python pipeline/10_extraer.py --doc clase-1-s1 --usar-mineru --mineru-bin .\.ven
 # Nota: si está instalado .venv-nivel1 con marker-pdf, --estrategia mix escala automáticamente
 # páginas ilegibles, con fórmulas o diapositivas/escaneos; si siguen ilegibles genera revisar_manual.pdf.
 
-# Etapas 3–7 (previstas)
-# Segmentación en unidades
-python pipeline/20_segmentar.py --doc discusion-01
+# Etapas 3–7 (implementadas)
+# Segmentación en unidades → data/units/<slug>/manifest.json + *.md
+python pipeline/20_segmentar.py --doc discusion-01 --doc guia-lab-02
+python pipeline/20_segmentar.py --todos
 
-# Ejercicios y soluciones (heurística; LLM acotado solo si se habilita)
+# Ejercicios y soluciones heurísticos (validados con Pydantic) → data/content/<slug>.ejercicios.json
 python pipeline/30_ejercicios.py --doc discusion-01
+python pipeline/30_ejercicios.py --todos
 
-# Indexación SQLite + FTS5 (incremental)
+# Indexación SQLite + FTS5 incremental (WAL + foreign_keys) → data/eym.sqlite
 python pipeline/40_indexar.py
+python pipeline/40_indexar.py --doc discusion-01 --actualizar-ledger
 
-# Control de calidad
-python pipeline/50_calidad.py --doc discusion-01
+# Control de calidad determinista (exit != 0 ante errores graves)
+python pipeline/50_calidad.py --doc discusion-01 --json-out data/calidad.json
+python pipeline/50_calidad.py
 
-# Consultas del agente (bajo costo)
-python pipeline/kb.py buscar "ley de gauss" --limit 5
+# Consultas del agente (bajo costo, 0 PDFs abiertos)
+python pipeline/kb.py buscar "coulomb" --limit 5
 python pipeline/kb.py indice discusion-01
-python pipeline/kb.py unidad <unit_id> --max-chars 4000
-python pipeline/kb.py ejercicio <exercise_id>
+python pipeline/kb.py unidad discusion-01::problema-07 --max-chars 4000
+python pipeline/kb.py ejercicio discusion-01::problema-07#ej-01
+python pipeline/kb.py stats
 ```
 
-## Backend web (Escena B) — previsto
+## Backend y web local (Escena B) — implementado
 ```powershell
-uvicorn backend.app:app --reload --port 8000
+uv run uvicorn backend.app:app --reload --port 8000
+# Abrir en navegador:
+#   http://127.0.0.1:8000/           (Catálogo por unidades I–VI y por fuente)
+#   http://127.0.0.1:8000/buscar     (Buscador global FTS5)
+#   http://127.0.0.1:8000/ejercicios (Banco de ejercicios)
+#   http://127.0.0.1:8000/progreso   (Progreso local en localStorage)
+#   http://127.0.0.1:8000/nuevo      (Crear lección con vista previa KaTeX)
+#   http://127.0.0.1:8000/ingestar   (Subir PDF/imágenes y scrapear URLs públicas)
 ```
 
-## Variables de entorno (nombres previstos; valores reales nunca en el repo)
+## Variables de entorno (valores reales nunca en el repo)
 - `EYM_DB_PATH` (por defecto `data/eym.sqlite`)
 - `EYM_MEDIA_DIR` (por defecto `data/extracted`)
 - `EYM_VISION_API_KEY` (solo si se activa el nivel 3 de visión por API)
-Ver `.env.example` cuando exista; `.env` está en `.gitignore`.
+Ver `.env.example`; `.env` está en `.gitignore`.
 
 ## Reglas de datos
 - `data/` no se versiona (ver `.gitignore`).

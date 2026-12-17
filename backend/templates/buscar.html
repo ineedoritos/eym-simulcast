@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Buscar — EYM SIMULCAST{% endblock %}
+{% block content %}
+<h1>Buscador global</h1>
+
+<form class="card" method="get" action="/buscar" style="margin-bottom:1.25rem;">
+  <div class="grid-3">
+    <div class="form-group">
+      <label for="q">Consulta (tolera tildes)</label>
+      <input id="q" type="search" name="q" value="{{ q }}" placeholder="Ej. ley de gauss, coulomb, amperimetro…">
+    </div>
+    <div class="form-group">
+      <label for="doc">Filtrar por documento</label>
+      <select id="doc" name="doc">
+        <option value="">Todos</option>
+        {% for d in docs %}
+          <option value="{{ d.slug }}" {% if doc_filter == d.slug %}selected{% endif %}>{{ d.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="kind">Filtrar por tipo</label>
+      <select id="kind" name="kind">
+        <option value="">Todos</option>
+        {% for k in ['discusion','guia_lab','rubrica','presentacion','clase','libro','repaso','evaluacion','recurso_web','leccion'] %}
+          <option value="{{ k }}" {% if kind_filter == k %}selected{% endif %}>{{ k }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Buscar</button>
+</form>
+
+{% if not q.strip() %}
+  <p class="muted">Escribe una palabra o concepto para buscar en todas las lecciones indexadas.</p>
+{% elif resultados.total == 0 %}
+  <section class="card empty-state">
+    <p>No se encontraron resultados para <strong>{{ q }}</strong>.</p>
+  </section>
+{% else %}
+  <p class="muted">{{ resultados.total }} resultado(s) para <strong>{{ q }}</strong></p>
+  <div style="display:flex;flex-direction:column;gap:0.85rem;">
+    {% for item in resultados["items"] %}
+      <article class="card">
+        <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+          <a href="/leccion/{{ item.unit_id }}"><strong>{{ item.title }}</strong></a>
+          <span class="badge">{{ item.kind }}</span>
+        </div>
+        <div class="muted" style="margin:0.2rem 0 0.4rem;">
+          <a href="/libro/{{ item.doc }}">{{ item.doc_title }}</a> · págs {{ item.pages[0] }}–{{ item.pages[1] }}
+        </div>
+        <p style="margin:0;">{{ item.snippet_html | safe }}</p>
+      </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

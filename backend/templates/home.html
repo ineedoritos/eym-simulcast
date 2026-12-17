@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Catálogo — EYM SIMULCAST{% endblock %}
+{% block content %}
+<section style="margin-bottom:1.5rem;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div>
+      <h1 style="margin:0 0 0.25rem;">Electricidad y Magnetismo</h1>
+      <p class="muted" style="margin:0;">
+        {{ stats.documents }} fuentes · {{ stats.units }} lecciones/unidades · {{ stats.exercises }} ejercicios indexados
+      </p>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <a class="btn btn-primary" href="/ingestar">Ingestar PDF / URL</a>
+      <a class="btn" href="/nuevo">Crear lección manual</a>
+    </div>
+  </div>
+</section>
+
+{% if stats.units == 0 %}
+  <section class="card empty-state" style="margin-bottom:1.5rem;">
+    <h2>Aún no hay corpus indexado en la base local</h2>
+    <p>Ejecuta <code>python pipeline/40_indexar.py</code> o sube un PDF / pega una URL desde <a href="/ingestar">/ingestar</a>.</p>
+  </section>
+{% endif %}
+
+<section style="margin-bottom:2rem;">
+  <h2>Por unidad temática (I–VI)</h2>
+  <div class="grid-3">
+    {% for t in topics %}
+      <article class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+          <span class="badge badge-accent">Unidad {{ t.romano }}</span>
+          <span class="muted">{{ t.units_count }} u · {{ t.exercises_count }} ej</span>
+        </div>
+        <h3 style="margin:0.5rem 0 0.4rem;font-size:1.05rem;">{{ t.nombre }}</h3>
+        {% if t.sample_units %}
+          <ul style="padding-left:1.1rem;margin:0.4rem 0 0;font-size:0.88rem;">
+            {% for u in t.sample_units[:4] %}
+              <li><a href="/leccion/{{ u.id }}">{{ u.title }}</a></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted" style="margin:0.3rem 0 0;">Sin lecciones etiquetadas todavía.</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>Por fuente / documento</h2>
+  {% if not docs %}
+    <p class="muted">No hay documentos cargados.</p>
+  {% else %}
+    <div class="grid-2">
+      {% for d in docs %}
+        <article class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span class="badge">{{ d.kind }}</span>
+            <span class="muted">{{ d.pages }} págs · {{ d.units_count }} u · {{ d.exercises_count }} ej</span>
+          </div>
+          <h3 style="margin:0.45rem 0 0.3rem;font-size:1.02rem;">
+            <a href="/libro/{{ d.slug }}">{{ d.title }}</a>
+          </h3>
+          <div class="muted">{{ d.slug }} · estado: <code>{{ d.estado }}</code></div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
