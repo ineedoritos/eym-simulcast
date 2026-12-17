@@ -325,24 +325,19 @@ def extraer_paginas_mineru(
             raiz_salida = out_dir_temp
 
         md_files = list(raiz_salida.rglob("markdown.md")) or list(raiz_salida.rglob("*.md"))
-        middle_files = list(raiz_salida.rglob("middle_json.json"))
+        middle_files = list(raiz_salida.rglob("middle_json.json")) or list(
+            raiz_salida.rglob("*_middle.json")
+        )
+        content_list_files = list(raiz_salida.rglob("*_content_list.json"))
 
         markdown_total = (
             md_files[0].read_text(encoding="utf-8", errors="replace") if md_files else ""
         )
-        por_pagina: dict[int, str] = {}
-        if middle_files:
-            middle_data = json.loads(
-                middle_files[0].read_text(encoding="utf-8", errors="replace")
-            )
-            por_pagina = _texto_desde_middle_json(middle_data, mapa_paginas)
-
-        if not por_pagina and markdown_total.strip():
-            por_pagina = _dividir_markdown_por_paginas(markdown_total, mapa_paginas)
 
         images_dir.mkdir(parents=True, exist_ok=True)
         figuras_copiadas: list[dict[str, Any]] = []
         primera_pag = mapa_paginas[0]
+        reemplazos_img: dict[str, str] = {}
         for idx_img, img_path in enumerate(sorted(raiz_salida.rglob("images/*")), start=1):
             if not img_path.is_file():
                 continue
@@ -350,6 +345,8 @@ def extraer_paginas_mineru(
             digest = hashlib.md5(raw_bytes).hexdigest()[:10]
             rel_file = f"images/p{primera_pag:04d}_mineru{idx_img:02d}_{digest}{img_path.suffix}"
             (images_dir.parent / rel_file).write_bytes(raw_bytes)
+            reemplazos_img[f"images/{img_path.name}"] = rel_file
+            reemplazos_img[img_path.name] = rel_file
             figuras_copiadas.append(
                 {
                     "id": f"{slug}:fig:{primera_pag}:{idx_img}",
@@ -365,6 +362,43 @@ def extraer_paginas_mineru(
                     "height": 0,
                 }
             )
+
+        for orig_ref, nuevo_ref in reemplazos_img.items():
+            if f"({orig_ref})" in markdown_total:
+                markdown_total = markdown_total.replace(f"({orig_ref})", f"({nuevo_ref})")
+
+        por_pagina: dict[int, str] = {}
+        if middle_files:
+            middle_data = json.loads(
+                middle_files[0].read_text(encoding="utf-8", errors="replace")
+            )
+            por_pagina = _texto_desde_middle_json(middle_data, mapa_paginas)
+
+        if not por_pagina and content_list_files:
+            clist = json.loads(
+                content_list_files[0].read_text(encoding="utf-8", errors="replace")
+            )
+            if isinstance(clist, list):
+                bloques_por_pag: dict[int, list[str]] = {}
+                for item in clist:
+                    if not isinstance(item, dict):
+                        continue
+                    t_idx = item.get("page_idx")
+                    if not isinstance(t_idx, int) or t_idx not in mapa_paginas:
+                        continue
+                    orig_p = mapa_paginas[t_idx]
+                    txt = str(item.get("text") or item.get("latex") or "").strip()
+                    if item.get("img_path"):
+                        ref_img = reemplazos_img.get(
+                            str(item["img_path"]), str(item["img_path"])
+                        )
+                        txt = f"![]({ref_img})"
+                    if txt:
+                        bloques_por_pag.setdefault(orig_p, []).append(txt)
+                por_pagina = {p: "\n\n".join(parts) for p, parts in bloques_por_pag.items()}
+
+        if not por_pagina and markdown_total.strip():
+            por_pagina = _dividir_markdown_por_paginas(markdown_total, mapa_paginas)
 
         resultados: dict[int, ResultadoPaginaMinerU] = {}
         for orig_page in mapa_paginas.values():

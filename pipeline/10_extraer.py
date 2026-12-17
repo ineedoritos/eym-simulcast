@@ -1000,6 +1000,7 @@ def extraer_documento_nivel0(
                 )
                 escribir_texto(page_file, texto_con_figuras + ("\n" if texto_con_figuras else ""))
                 estado_m = "revisar" if res_m.formula_warnings else "ok"
+                ya_contada = page_key in pages_state
                 pages_state[page_key] = {
                     "nivel": 1,
                     "estado": estado_m,
@@ -1012,7 +1013,7 @@ def extraer_documento_nivel0(
                     "figures_count": len(figs_pag),
                     "markdown_file": f"pages/p{page_num:04d}.md",
                 }
-                if page_idx not in [p for p in range(total_pages) if str(p + 1) in pages_state and pages_state[str(p + 1)]["nivel"] == 0]:
+                if not ya_contada:
                     pages_procesadas += 1
 
         if pages_procesadas > 0:
