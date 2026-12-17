@@ -5,6 +5,7 @@ description = "Pipeline de extracción y base de conocimiento local para Electri
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "markitdown[pdf]>=0.1.10",
     "pillow>=11.0",
     "pydantic>=2.10",
     "pymupdf>=2.1",

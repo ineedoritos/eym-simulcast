@@ -4,7 +4,7 @@
 
 ## Entorno (verificado)
 - Python 3.12.5 / 3.13.5 · `uv` 0.13.1 · Node 26 · `sqlite3` CLI disponible (WinGet).
-- Dependencias mínimas del pipeline declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `pydantic`, `pillow`, sin `torch`/`CUDA`) y grupo `dev` (`pytest`). `fastapi` aún no está instalado.
+- Dependencias mínimas del pipeline declaradas en `pyproject.toml` (`pymupdf`, `pymupdf4llm`, `markitdown[pdf]`, `pydantic`, `pillow`, sin `torch`/`CUDA`) y grupo `dev` (`pytest`). `fastapi` aún no está instalado.
 - Crear entorno virtual e instalar dependencias (incluido `pytest` en `dev`) desde la raíz del repo:
 
 ```powershell
@@ -82,11 +82,18 @@ python pipeline/modo_texto.py --help
 python pipeline/00_inventario.py
 python pipeline/00_inventario.py --help
 
-# Etapas 2–7 (previstas)
-# Extracción por documento (nivel 0 por defecto; nivel 1 para diapositivas/escaneos)
-python pipeline/10_extraer.py --doc discusion-01
-python pipeline/10_extraer.py --solo-pendientes
+# Etapas 1–2 (implementadas, nivel 0): normalización a data/raw/ y extracción digital_texto → data/extracted/<slug>/
+python pipeline/10_extraer.py --solo-normalizar
+python pipeline/10_extraer.py --doc discusion-01 --doc guia-lab-02
+python pipeline/10_extraer.py --solo-pendientes --tipo guia_lab --limite 3
+python pipeline/10_extraer.py --doc discusion-01 --forzar
+# Regenerar data/ completa si fue borrada (inventario + normalización + extracción nivel 0):
+python pipeline/regenerar_data.py
+python pipeline/regenerar_data.py --sin-extraer
+# Limitación actual: solo procesa documentos clase `digital_texto` (nivel 0, con `markitdown[pdf]` automático en páginas con tablas);
+# presentaciones, clases, escaneos e imágenes (niveles 1–3) se omiten hasta Fase 3.
 
+# Etapas 3–7 (previstas)
 # Segmentación en unidades
 python pipeline/20_segmentar.py --doc discusion-01
 

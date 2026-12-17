@@ -69,3 +69,10 @@ Cada decisión importante o difícil de revertir se añade al final con este for
 - **Contexto:** la web de estudio es una herramienta personal que corre nativamente en la máquina local de cada usuario, mantenida por una sola persona con ayuda de IA, y necesita integrarse directo con el pipeline Python (`data/eym.sqlite`, `/media`) y permitir subir archivos o scrapear URLs.
 - **Decisión:** usar **FastAPI + Jinja2/HTMX + HTML/JS ligero + KaTeX** en un solo servidor local (`localhost`), sin cuentas, sin login ni panel `/admin`, con progreso del estudiante en `localStorage` y rutas directas (`/editar/:id` e `/ingestar`) para crear/editar contenido y subir PDFs/imágenes o scrapear URLs hacia el pipeline.
 - **Consecuencias:** cero build complejo de frontend, cero fricción de autenticación en local y reutilización directa del pipeline Python. Si en el futuro se quisiera publicar en red o internet, habría que añadir control de acceso explícito.
+
+## ADR-009 — Extracción automática de tablas con Microsoft MarkItDown en nivel 0
+- **Fecha:** 2026-12-16
+- **Estado:** aceptada
+- **Contexto:** en documentos `digital_texto` con tablas (especialmente rúbricas y guías de laboratorio), `pymupdf`/`pymupdf4llm` no siempre detecta tablas sin bordes completos y puede perder su estructura tabular.
+- **Decisión:** incorporar `markitdown[pdf]` (Microsoft MarkItDown, liviano en CPU y 0 tokens de LLM) en `pipeline/10_extraer.py`. En cada página nivel 0, si se detectan tablas (`page.find_tables()`, sintaxis de tabla Markdown o `kind == "rubrica"`), la extracción de texto de esa página se delega automáticamente a `MarkItDown`, registrando `table_extractor: "markitdown"` en `state.json`. Si falla o no devuelve texto, se conserva el resultado de `pymupdf4llm`.
+- **Consecuencias:** mejora la fidelidad de tablas en Markdown sin instalar `torch` ni modelos pesados; añade ~1–2 s solo en páginas con tablas y mantiene la caché por `hash` + `EXTRACTOR_VERSION`.

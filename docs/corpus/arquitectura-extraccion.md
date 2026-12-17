@@ -34,7 +34,7 @@ Convierte el material de la materia (libros de 700–900 pp, presentaciones, gu�
 | GPU | No NVIDIA (Radeon integrada) | Sin vLLM/CUDA; MinerU en modo CPU (ONNX/llama.cpp) |
 | Disco libre | ~18.7 GB | Prohibido instalar stacks pesados sin confirmar; limpiar cachés temporales; modelos medianos solo si aportan |
 | Python | 3.12.5 + `uv` 0.13.1 | `uv venv` para aislar dependencias |
-| Ya instalado | `pymupdf`/`pymupdf4llm` 2.1, `onnxruntime`, `pillow`, `pydantic`, `uvicorn`, `sqlite3` CLI, Node 26 | Nivel 0 funciona hoy mismo |
+| Ya instalado | `pymupdf`/`pymupdf4llm` 2.1, `markitdown[pdf]` (tablas), `onnxruntime`, `pillow`, `pydantic`, `uvicorn`, `sqlite3` CLI, Node 26 | Nivel 0 + tablas funcionan hoy mismo |
 
 ## 4. Formas baratas de extraer texto, fórmulas e imágenes (estado 2026)
 
@@ -120,7 +120,8 @@ Comando: `python pipeline/10_extraer.py --doc <slug>` (o `--solo-pendientes`, `-
 
 1. **Router por página:** por cada página se consulta la clase; se despacha al extractor del nivel correspondiente.
 2. **Nivel 0 (digital_texto):**
-   - `pymupdf4llm.to_markdown(doc, pages=[n], page_chunks=True, write_images=False, ...)` o `page.get_text("blocks")` ordenado por `(y, x)`.
+   - `pymupdf4llm.to_markdown(doc, pages=[n], page_chunks=True, write_images=False, use_ocr=False)` o `page.get_text("blocks")` ordenado por `(y, x)`.
+   - **Tablas:** si la página contiene tablas (detectadas por `page.find_tables()`, tabla Markdown o `kind == "rubrica"`), se delega automáticamente a **Microsoft MarkItDown** (`markitdown[pdf]`, 0 tokens) y se registra `"table_extractor": "markitdown"` en `state.json` (ADR-009).
    - Figuras raster: `page.get_images(full=True)` → extraer, dedupe por hash MD5, filtrar `< 120×120 px` (iconos), convertir a RGB, guardar en `images/`.
    - Figuras vectoriales: `page.get_drawings()` agrupado por cercanía; si el cúmulo es grande (> umbral), renderizar el rectángulo con `page.get_pixmap(clip=rect, dpi=150)` y guardar como PNG. **Importante en diapositivas**, donde `get_images()` no ve los diagramas vectoriales.
    - Insertar en el Markdown un marcador por figura: `![<caption>](images/<archivo>)` con el pie detectado en el bloque de texto más cercano (`Figura N.N`, `Fig. N`, `Tabla N`, o texto contiguo).
