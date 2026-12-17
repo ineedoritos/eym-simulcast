@@ -1,71 +1,89 @@
 {% extends "base.html" %}
 {% block title %}Catálogo — EYM SIMULCAST{% endblock %}
 {% block content %}
-<section style="margin-bottom:1.5rem;">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
-    <div>
-      <h1 style="margin:0 0 0.25rem;">Electricidad y Magnetismo</h1>
-      <p class="muted" style="margin:0;">
-        {{ stats.documents }} fuentes · {{ stats.units }} lecciones/unidades · {{ stats.exercises }} ejercicios indexados
-      </p>
+<section class="hero-editorial">
+  <div>
+    <h1>Electricidad y Magnetismo</h1>
+    <div class="hero-stats">
+      <span><strong>{{ stats.documents }}</strong> fuentes indexadas</span>
+      <span><strong>{{ stats.units }}</strong> lecciones y problemas</span>
+      <span><strong>{{ stats.exercises }}</strong> ejercicios</span>
     </div>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-      <a class="btn btn-primary" href="/ingestar">Ingestar PDF / URL</a>
-      <a class="btn" href="/nuevo">Crear lección manual</a>
-    </div>
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <a class="btn btn-primary" href="/ingestar">Ingestar PDF o URL</a>
+    <a class="btn" href="/nuevo">Crear lección</a>
   </div>
 </section>
 
 {% if stats.units == 0 %}
-  <section class="card empty-state" style="margin-bottom:1.5rem;">
+  <section class="panel empty-state" style="margin-bottom:2rem;">
     <h2>Aún no hay corpus indexado en la base local</h2>
-    <p>Ejecuta <code>python pipeline/40_indexar.py</code> o sube un PDF / pega una URL desde <a href="/ingestar">/ingestar</a>.</p>
+    <p>Ejecuta <code>python pipeline/40_indexar.py</code> o sube un archivo / URL desde <a href="/ingestar">/ingestar</a>.</p>
   </section>
 {% endif %}
 
-<section style="margin-bottom:2rem;">
-  <h2>Por unidad temática (I–VI)</h2>
-  <div class="grid-3">
+<section style="margin-bottom:2.5rem;">
+  <h2>Unidades temáticas</h2>
+  <div class="topics-grid">
     {% for t in topics %}
-      <article class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-          <span class="badge badge-accent">Unidad {{ t.romano }}</span>
-          <span class="muted">{{ t.units_count }} u · {{ t.exercises_count }} ej</span>
+      <article class="topic-cell">
+        <div class="topic-numeral">{{ t.romano }}</div>
+        <div>
+          <h3>{{ t.nombre }}</h3>
+          <div class="topic-meta">{{ t.units_count }} lecciones, {{ t.exercises_count }} ejercicios</div>
+          {% if t.sample_units %}
+            <ul class="topic-links">
+              {% for u in t.sample_units[:4] %}
+                <li><a href="/leccion/{{ u.id }}">{{ u.title }}</a></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted" style="margin:0;">Sin lecciones etiquetadas todavía.</p>
+          {% endif %}
         </div>
-        <h3 style="margin:0.5rem 0 0.4rem;font-size:1.05rem;">{{ t.nombre }}</h3>
-        {% if t.sample_units %}
-          <ul style="padding-left:1.1rem;margin:0.4rem 0 0;font-size:0.88rem;">
-            {% for u in t.sample_units[:4] %}
-              <li><a href="/leccion/{{ u.id }}">{{ u.title }}</a></li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p class="muted" style="margin:0.3rem 0 0;">Sin lecciones etiquetadas todavía.</p>
-        {% endif %}
       </article>
     {% endfor %}
   </div>
 </section>
 
 <section>
-  <h2>Por fuente / documento</h2>
+  <h2>Fuentes y materiales</h2>
   {% if not docs %}
     <p class="muted">No hay documentos cargados.</p>
   {% else %}
-    <div class="grid-2">
-      {% for d in docs %}
-        <article class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-            <span class="badge">{{ d.kind }}</span>
-            <span class="muted">{{ d.pages }} págs · {{ d.units_count }} u · {{ d.exercises_count }} ej</span>
+    {% set grupos = [
+      ('discusion', 'Discusiones de problemas'),
+      ('guia_lab', 'Guías de laboratorio'),
+      ('rubrica', 'Rúbricas de evaluación'),
+      ('presentacion', 'Presentaciones'),
+      ('clase', 'Clases de teórico'),
+      ('libro', 'Libros de texto'),
+      ('recurso_web', 'Recursos web'),
+      ('leccion', 'Lecciones manuales'),
+      ('repaso', 'Repasos'),
+      ('evaluacion', 'Evaluaciones'),
+      ('imagen', 'Imágenes')
+    ] %}
+    {% for g_kind, g_titulo in grupos %}
+      {% set g_docs = docs | selectattr('kind', 'equalto', g_kind) | list %}
+      {% if g_docs %}
+        <div class="doc-group">
+          <div class="doc-group-title">{{ g_titulo }} ({{ g_docs|length }})</div>
+          <div class="doc-list">
+            {% for d in g_docs %}
+              <a class="doc-row" href="/libro/{{ d.slug }}">
+                <div class="doc-row-title">{{ d.title }}</div>
+                <div class="doc-row-meta">
+                  <span class="mono">{{ d.slug }}</span>
+                  <span>{{ d.units_count }} u / {{ d.exercises_count }} ej</span>
+                </div>
+              </a>
+            {% endfor %}
           </div>
-          <h3 style="margin:0.45rem 0 0.3rem;font-size:1.02rem;">
-            <a href="/libro/{{ d.slug }}">{{ d.title }}</a>
-          </h3>
-          <div class="muted">{{ d.slug }} · estado: <code>{{ d.estado }}</code></div>
-        </article>
-      {% endfor %}
-    </div>
+        </div>
+      {% endif %}
+    {% endfor %}
   {% endif %}
 </section>
 {% endblock %}

@@ -7,7 +7,7 @@
   <span>{{ doc.title }}</span>
 </nav>
 
-<section class="card" style="margin-bottom:1.25rem;">
+<section class="panel" style="margin-bottom:1.25rem;">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
     <div>
       <h1 style="margin:0 0 0.25rem;">{{ doc.title }}</h1>
@@ -22,13 +22,13 @@
 </section>
 
 {% if not doc.units %}
-  <section class="card empty-state">
+  <section class="panel empty-state">
     <p>Este documento aún no tiene unidades segmentadas.</p>
   </section>
 {% else %}
   <ol style="list-style:none;padding:0;display:flex;flex-direction:column;gap:0.65rem;">
     {% for u in doc.units %}
-      <li class="card" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <li class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
         <div>
           <a href="/leccion/{{ u.id }}"><strong>{{ u.order }}. {{ u.title }}</strong></a>
           <div class="muted">Págs {{ u.pages[0] }}–{{ u.pages[1] }} · {{ u.exercises_count }} ejercicio(s)</div>

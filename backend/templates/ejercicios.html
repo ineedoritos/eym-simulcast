@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Banco de ejercicios ({{ total }})</h1>
 
-<form class="card" method="get" action="/ejercicios" style="margin-bottom:1.25rem;">
+<form class="panel" method="get" action="/ejercicios" style="margin-bottom:1.25rem;">
   <div class="grid-3">
     <div class="form-group">
       <label for="doc">Fuente</label>
@@ -33,7 +33,7 @@
 </form>
 
 {% if not ejercicios %}
-  <section class="card empty-state">
+  <section class="panel empty-state">
     <p>No hay ejercicios que coincidan con el filtro actual.</p>
   </section>
 {% else %}

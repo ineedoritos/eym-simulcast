@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Buscador global</h1>
 
-<form class="card" method="get" action="/buscar" style="margin-bottom:1.25rem;">
+<form class="panel" method="get" action="/buscar" style="margin-bottom:1.25rem;">
   <div class="grid-3">
     <div class="form-group">
       <label for="q">Consulta (tolera tildes)</label>
@@ -34,14 +34,14 @@
 {% if not q.strip() %}
   <p class="muted">Escribe una palabra o concepto para buscar en todas las lecciones indexadas.</p>
 {% elif resultados.total == 0 %}
-  <section class="card empty-state">
+  <section class="panel empty-state">
     <p>No se encontraron resultados para <strong>{{ q }}</strong>.</p>
   </section>
 {% else %}
   <p class="muted">{{ resultados.total }} resultado(s) para <strong>{{ q }}</strong></p>
   <div style="display:flex;flex-direction:column;gap:0.85rem;">
     {% for item in resultados["items"] %}
-      <article class="card">
+      <article class="panel">
         <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
           <a href="/leccion/{{ item.unit_id }}"><strong>{{ item.title }}</strong></a>
           <span class="badge">{{ item.kind }}</span>

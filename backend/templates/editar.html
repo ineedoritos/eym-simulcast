@@ -11,7 +11,7 @@
 <div id="editor-feedback"></div>
 
 <section class="grid-2" style="align-items:start;">
-  <form id="unit-form" class="card">
+  <form id="unit-form" class="panel">
     <h2 style="margin-top:0;font-size:1.05rem;">Contenido de la lección</h2>
     <input type="hidden" id="u-id" value="{{ unidad.id if unidad else '' }}">
 
@@ -57,7 +57,7 @@
     </div>
   </form>
 
-  <div class="card">
+  <div class="panel">
     <h2 style="margin-top:0;font-size:1.05rem;">Vista previa KaTeX</h2>
     <div id="katex-preview" class="lesson-content">
       <p class="muted">Escribe en el editor para previsualizar el contenido y las fórmulas.</p>
@@ -66,7 +66,7 @@
 </section>
 
 {% if not es_nuevo %}
-<section class="card" style="margin-top:1.5rem;">
+<section class="panel" style="margin-top:1.5rem;">
   <h2 style="margin-top:0;font-size:1.1rem;">Ejercicios de esta lección</h2>
 
   {% if unidad.exercises %}

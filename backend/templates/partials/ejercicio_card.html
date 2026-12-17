@@ -1,17 +1,17 @@
-<article class="card exercise-card" id="ex-{{ loop.index if loop is defined else ej.numero }}">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;">
+<article class="exercise-card" id="ex-{{ loop.index if loop is defined else ej.numero }}">
+  <div class="exercise-head">
     <div>
-      <strong>Ejercicio {{ ej.numero }} — {{ ej.titulo }}</strong>
+      <strong>Ejercicio {{ ej.numero }}: {{ ej.titulo }}</strong>
       <div class="muted">
-        Fuente: <a href="/libro/{{ ej.doc }}">{{ ej.doc }}</a> · pág. {{ ej.source.page }}
-        {% if ej.dificultad %} · <span class="badge">{{ ej.dificultad }}</span>{% endif %}
+        Fuente: <a href="/libro/{{ ej.doc }}">{{ ej.doc }}</a> (pág. {{ ej.source.page }})
+        {% if ej.dificultad %} <span class="badge">{{ ej.dificultad }}</span>{% endif %}
       </div>
     </div>
-    <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;">
+    <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
       {% if ej.solucion.estado == 'completa' %}
         <span class="badge badge-ok">Solución completa</span>
       {% elif ej.solucion.estado == 'parcial' %}
-        <span class="badge badge-warn">Solución parcial</span>
+        <span class="badge badge-warn">Respuesta disponible</span>
       {% else %}
         <span class="badge">Sin solución en la fuente</span>
       {% endif %}
@@ -24,18 +24,18 @@
     </div>
   </div>
 
-  <div class="lesson-content" style="margin-top:0.65rem;">
+  <div class="lesson-content" style="margin-top:0.75rem;">
     {{ ej.enunciado_md | md_latex | safe }}
   </div>
 
   {% if ej.solucion.estado == 'sin_solucion' %}
-    <div style="margin-top:0.75rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+    <div style="margin-top:0.85rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
       <span class="muted">Sin solución en la fuente.</span>
       <a class="btn btn-sm" href="/editar/{{ ej.unit_id }}">Completar solución</a>
     </div>
   {% else %}
     {% set sol_dom_id = 'sol-' ~ (ej.id | replace(':', '-') | replace('#', '-') | replace('/', '-')) %}
-    <div style="margin-top:0.75rem;">
+    <div style="margin-top:0.85rem;">
       <button
         type="button"
         class="btn btn-primary btn-sm"
@@ -49,8 +49,8 @@
       {% for paso in ej.solucion.pasos %}
         <div class="step-item">
           <div><strong>Paso {{ paso.n }}: {{ paso.titulo }}</strong></div>
-          {% if paso.latex %}
-            <div style="margin:0.35rem 0;">$${{ paso.latex }}$$</div>
+          {% if paso.latex and ('$' in paso.latex or '\\' in paso.latex or '=' in paso.latex) %}
+            <div style="margin:0.35rem 0;">$${{ paso.latex | replace('%', '\\%') }}$$</div>
           {% endif %}
           <div class="lesson-content">{{ paso.explicacion | md_latex | safe }}</div>
         </div>
@@ -58,7 +58,11 @@
 
       {% if ej.solucion.respuesta_final_latex %}
         <div class="final-answer">
-          Respuesta final: $${{ ej.solucion.respuesta_final_latex }}$$
+          {% if '\\' in ej.solucion.respuesta_final_latex or '^' in ej.solucion.respuesta_final_latex or '_' in ej.solucion.respuesta_final_latex %}
+            Respuesta final: {{ ej.solucion.respuesta_final_latex }}
+          {% else %}
+            Respuesta final: {{ ej.solucion.respuesta_final_latex }}
+          {% endif %}
         </div>
       {% endif %}
     </div>
