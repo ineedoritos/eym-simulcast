@@ -14,9 +14,10 @@ Para cada página: ruta, propósito, contenido, acciones y estados (carga, vací
 | `/libro/:slug` | Índice de una fuente | Árbol de capítulos/unidades de un libro o material | Navegar a una unidad | Documento sin segmentar |
 | `/ejercicios` | Banco de ejercicios | Lista filtrable por tema, documento y estado de solución | Practicar, ver solución paso a paso | Vacío, error |
 | `/progreso` | Mi progreso (local) | Lecciones vistas y ejercicios resueltos | Reiniciar progreso local | Sin progreso aún |
-| `/admin` | Panel de contenido (protegido) | Listado de lecciones, ejercicios e ingestas recientes | Crear, editar, publicar/ocultar, ir a ingestar | No autorizado, vacío |
-| `/admin/editor/:id` | Editor de lección/ejercicio | Campos Markdown/LaTeX con vista previa KaTeX; pasos de solución | Guardar, previsualizar, cancelar | Errores de validación de fórmula |
-| `/admin/ingestar` | Ingesta y scraping (protegido) | Formulario para subir PDF/imágenes o pegar URLs; cola y estado de tareas | Subir archivo, lanzar extracción/scraping, ver estado/log | Procesando, error de extracción, éxito |
+| `/editar/:id` | Editor de lección/ejercicio | Campos Markdown/LaTeX con vista previa KaTeX; pasos de solución (también `/nuevo`) | Guardar, previsualizar, cancelar | Errores de validación de fórmula |
+| `/ingestar` | Añadir material (PDF, imágenes o URLs) | Formulario para subir PDF/imágenes o pegar URLs; cola y estado de tareas | Subir archivo, lanzar extracción/scraping, ver estado/log | Procesando, error de extracción, éxito |
+
+Detallado de flujos, endpoints y límites de `/ingestar`: [ingesta-web.md](ingesta-web.md).
 
 ## Componentes clave
 - **Tarjeta de ejercicio:** enunciado + botón "Ver solución"; al abrir, pasos numerados con título, fórmula y explicación, y respuesta final destacada.
@@ -26,5 +27,5 @@ Para cada página: ruta, propósito, contenido, acciones y estados (carga, vací
 
 ## Decisiones cerradas (`planear-web`)
 - Navegación doble: por temas (unidades I–VI) y por libro/fuente.
-- Uso local / red local, progreso en `localStorage`, solo el dueño añade/edita/ingesta desde `/admin` (contraseña simple).
-- Ejercicios sin solución en la fuente se muestran como *"Sin solución en la fuente"* y pueden completarse desde `/admin/editor/:id`.
+- Uso personal nativo en local (`localhost`), sin cuentas, sin login ni panel admin; progreso en `localStorage`.
+- Ejercicios sin solución en la fuente se muestran como *"Sin solución en la fuente"* y pueden completarse desde `/editar/:id`.

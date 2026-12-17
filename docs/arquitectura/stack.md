@@ -27,8 +27,8 @@
 | Backend/API | **FastAPI + uvicorn** sirviendo `data/eym.sqlite` (FTS5), `/media` estáticos y tareas de ingesta/scraping en segundo plano |
 | Frontend | **HTML + JS ligero (Jinja2 / HTMX)** servido desde FastAPI, sin build de Node separado |
 | Render de fórmulas | **KaTeX** (`$...$` en línea, `$$...$$` en bloque) |
-| Autenticación admin | Sesión simple con contraseña en variable de entorno (`EYM_ADMIN_PASSWORD`) para `/admin` |
-| Hosting | Local / red local (sin cuentas de usuario; progreso en `localStorage`) |
+| Autenticación | Ninguna (aplicación personal nativa en local, sin login ni panel admin) |
+| Ejecución | **100 % local** (`localhost`, un solo proceso Python; progreso en `localStorage`) |
 
 ## Estructura de datos
 - Archivos: `data/raw/` (originales), `data/extracted/` (Markdown + imágenes + figuras), `data/units/` (unidades), `data/content/` (ejercicios JSON), `data/eym.sqlite` (índice).
