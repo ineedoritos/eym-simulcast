@@ -16,6 +16,7 @@ from pipeline.esquemas import (
 
 class UnidadPayload(BaseModel):
     doc: str = Field(min_length=1, max_length=120)
+    collection: str = Field(default="general", min_length=1, max_length=80)
     title: str = Field(min_length=1, max_length=200)
     kind: KindDocumento = "leccion"
     content_md: str = Field(min_length=1)
@@ -56,6 +57,7 @@ class EjercicioPayload(BaseModel):
 class IngestUrlPayload(BaseModel):
     url: str = Field(min_length=8, max_length=2048)
     kind: KindDocumento = "recurso_web"
+    collection: str = Field(default="recursos-web", min_length=1, max_length=80)
     title: str | None = Field(default=None, max_length=200)
     unidad_tematica: str | None = Field(default=None, max_length=32)
 

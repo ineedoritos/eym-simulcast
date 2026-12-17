@@ -3,28 +3,55 @@
 {% block content %}
 <section class="hero-editorial">
   <div>
-    <h1>Electricidad y Magnetismo</h1>
+    <h1>Biblioteca de estudio</h1>
     <div class="hero-stats">
-      <span><strong>{{ stats.documents }}</strong> fuentes indexadas</span>
+      <span><strong>{{ stats.collections }}</strong> carpetas/colecciones</span>
+      <span><strong>{{ stats.documents }}</strong> fuentes</span>
       <span><strong>{{ stats.units }}</strong> lecciones y problemas</span>
       <span><strong>{{ stats.exercises }}</strong> ejercicios</span>
     </div>
   </div>
   <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
     <a class="btn btn-primary" href="/ingestar">Ingestar PDF o URL</a>
+    <a class="btn" href="/extracciones">Mis extracciones</a>
     <a class="btn" href="/nuevo">Crear lección</a>
   </div>
 </section>
 
 {% if stats.units == 0 %}
   <section class="panel empty-state" style="margin-bottom:2rem;">
-    <h2>Aún no hay corpus indexado en la base local</h2>
+    <h2>Aún no hay material indexado en la base local</h2>
     <p>Ejecuta <code>python pipeline/40_indexar.py</code> o sube un archivo / URL desde <a href="/ingestar">/ingestar</a>.</p>
   </section>
 {% endif %}
 
+{% if collections %}
+<section style="margin-bottom:2.25rem;">
+  <h2>Carpetas / Colecciones definidas</h2>
+  <div class="doc-list">
+    <a class="doc-row" href="/" style="{% if not collection_filter %}border-color:var(--accent);background:var(--accent-soft);{% endif %}">
+      <div class="doc-row-title">Todas las colecciones</div>
+      <div class="doc-row-meta">
+        <span class="mono">*</span>
+        <span>{{ stats.documents }} docs / {{ stats.units }} u</span>
+      </div>
+    </a>
+    {% for col in collections %}
+      <a class="doc-row" href="/?collection={{ col.slug }}" style="{% if collection_filter == col.slug %}border-color:var(--accent);background:var(--accent-soft);{% endif %}">
+        <div class="doc-row-title">{{ col.nombre }}</div>
+        <div class="doc-row-meta">
+          <span class="mono">{{ col.slug }}</span>
+          <span>{{ col.documents_count }} docs / {{ col.units_count }} u / {{ col.exercises_count }} ej</span>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if tiene_temas_eym and (not collection_filter or collection_filter == 'mock-eym') %}
 <section style="margin-bottom:2.5rem;">
-  <h2>Unidades temáticas</h2>
+  <h2>Unidades temáticas (Mock EYM)</h2>
   <div class="topics-grid">
     {% for t in topics %}
       <article class="topic-cell">
@@ -46,19 +73,20 @@
     {% endfor %}
   </div>
 </section>
+{% endif %}
 
 <section>
-  <h2>Fuentes y materiales</h2>
+  <h2>Fuentes y materiales {% if collection_filter %}<span class="badge badge-accent">{{ collection_filter }}</span>{% endif %}</h2>
   {% if not docs %}
-    <p class="muted">No hay documentos cargados.</p>
+    <p class="muted">No hay documentos cargados en esta selección.</p>
   {% else %}
     {% set grupos = [
+      ('libro', 'Libros de texto'),
       ('discusion', 'Discusiones de problemas'),
       ('guia_lab', 'Guías de laboratorio'),
       ('rubrica', 'Rúbricas de evaluación'),
       ('presentacion', 'Presentaciones'),
       ('clase', 'Clases de teórico'),
-      ('libro', 'Libros de texto'),
       ('recurso_web', 'Recursos web'),
       ('leccion', 'Lecciones manuales'),
       ('repaso', 'Repasos'),
@@ -75,7 +103,7 @@
               <a class="doc-row" href="/libro/{{ d.slug }}">
                 <div class="doc-row-title">{{ d.title }}</div>
                 <div class="doc-row-meta">
-                  <span class="mono">{{ d.slug }}</span>
+                  <span class="mono">{{ d.collection }}/{{ d.slug }}</span>
                   <span>{{ d.units_count }} u / {{ d.exercises_count }} ej</span>
                 </div>
               </a>

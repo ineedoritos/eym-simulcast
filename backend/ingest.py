@@ -271,6 +271,7 @@ def procesar_archivo_ingesta(
     title: str,
     digest: str,
     db_path: Path,
+    collection: str = "general",
     extracted_dir: Path = EXTRACTED_DIR,
     units_dir: Path = UNITS_DIR,
     content_dir: Path = CONTENT_DIR,
@@ -290,6 +291,7 @@ def procesar_archivo_ingesta(
         pages_count = 1
         doc_meta: dict[str, Any] = {
             "slug": slug,
+            "collection": collection,
             "kind": kind,
             "title": title,
             "source_path": raw_path.as_posix(),
@@ -313,14 +315,17 @@ def procesar_archivo_ingesta(
                     conn.execute(
                         """
                         INSERT INTO documents (
-                            slug, kind, title, source_path, raw_path, sha256,
+                            slug, collection, kind, title, source_path, raw_path, sha256,
                             pages, clase, nivel, estado, updated_at
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, 'digital_texto', '0', 'pendiente', ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'digital_texto', '0', 'pendiente', ?)
                         ON CONFLICT(slug) DO UPDATE SET
-                            title = excluded.title, pages = excluded.pages, updated_at = excluded.updated_at
+                            collection = excluded.collection,
+                            title = excluded.title,
+                            pages = excluded.pages,
+                            updated_at = excluded.updated_at
                         """,
-                        (slug, kind, title, raw_path.as_posix(), raw_path.as_posix(), digest, pages_count, ahora),
+                        (slug, collection, kind, title, raw_path.as_posix(), raw_path.as_posix(), digest, pages_count, ahora),
                     )
                 actualizar_ingest_run(
                     conn,
@@ -479,6 +484,7 @@ def procesar_url_ingesta(
     kind: str,
     title: str | None,
     db_path: Path,
+    collection: str = "recursos-web",
     extracted_dir: Path = EXTRACTED_DIR,
     units_dir: Path = UNITS_DIR,
     content_dir: Path = CONTENT_DIR,
@@ -550,6 +556,7 @@ def procesar_url_ingesta(
 
         doc_meta = {
             "slug": slug,
+            "collection": collection,
             "kind": kind,
             "title": titulo_detectado,
             "source_path": url_limpia,

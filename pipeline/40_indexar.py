@@ -57,6 +57,7 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS documents (
     slug TEXT PRIMARY KEY,
+    collection TEXT NOT NULL DEFAULT 'general',
     kind TEXT NOT NULL,
     title TEXT NOT NULL,
     source_path TEXT NOT NULL DEFAULT '',
@@ -184,10 +185,35 @@ def conectar_bd(db_path: Path = DB_PATH) -> sqlite3.Connection:
     return conn
 
 
+def inferir_coleccion(slug: str, doc_meta: dict[str, Any]) -> str:
+    """Determina la colección/carpeta lógica de un documento."""
+    col = str(doc_meta.get("collection") or "").strip()
+    if col:
+        return col
+    source_path = str(doc_meta.get("source_path") or "")
+    raw_path = str(doc_meta.get("raw_path") or "")
+    kind = str(doc_meta.get("kind") or "")
+    if "EYM-20261216T210421Z-1-001" in source_path:
+        return "mock-eym"
+    if kind == "libro" or "/libros/" in raw_path.replace("\\", "/"):
+        return "libros"
+    if kind == "recurso_web" or doc_meta.get("source_url"):
+        return "recursos-web"
+    return "general"
+
+
 def inicializar_bd(db_path: Path = DB_PATH) -> sqlite3.Connection:
-    """Crea tablas e índices FTS5 si no existen y devuelve la conexión."""
+    """Crea tablas e índices FTS5 si no existen, migra columnas nuevas y devuelve la conexión."""
     conn = conectar_bd(db_path)
     conn.executescript(SCHEMA_SQL)
+    cols_doc = {
+        r["name"] for r in conn.execute("PRAGMA table_info(documents)").fetchall()
+    }
+    if "collection" not in cols_doc:
+        conn.execute(
+            "ALTER TABLE documents ADD COLUMN collection TEXT NOT NULL DEFAULT 'general'"
+        )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_documents_collection ON documents(collection)")
     conn.commit()
     return conn
 
@@ -376,6 +402,7 @@ def indexar_documento(
                 )
 
     estado_doc = "indexado" if unidades_con_md else str(meta.get("estado", "extraido"))
+    collection = inferir_coleccion(slug, meta)
     pages_total = int(meta.get("pages") or 0)
     if not pages_total and unidades_con_md:
         pages_total = max(u.pages[1] for u, _ in unidades_con_md)
@@ -385,11 +412,12 @@ def indexar_documento(
         conn.execute(
             """
             INSERT INTO documents (
-                slug, kind, title, source_path, raw_path, sha256, pages,
+                slug, collection, kind, title, source_path, raw_path, sha256, pages,
                 clase, nivel, estado, source_url, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(slug) DO UPDATE SET
+                collection = excluded.collection,
                 kind = excluded.kind,
                 title = excluded.title,
                 source_path = excluded.source_path,
@@ -404,6 +432,7 @@ def indexar_documento(
             """,
             (
                 slug,
+                collection,
                 str(meta.get("kind", "discusion")),
                 str(meta.get("title") or slug),
                 str(meta.get("source_path", "")),

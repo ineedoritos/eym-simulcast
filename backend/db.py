@@ -98,7 +98,8 @@ def listar_documentos(
     conn: sqlite3.Connection,
     *,
     kind: str | None = None,
-    limit: int = 100,
+    collection: str | None = None,
+    limit: int = 200,
     offset: int = 0,
 ) -> list[dict[str, Any]]:
     sql = """
@@ -108,13 +109,153 @@ def listar_documentos(
                (SELECT COUNT(*) FROM figures f WHERE f.doc = d.slug) AS figures_count
         FROM documents d
     """
+    conds: list[str] = []
     params: list[Any] = []
     if kind:
-        sql += " WHERE d.kind = ?"
+        conds.append("d.kind = ?")
         params.append(kind)
-    sql += " ORDER BY d.kind, d.title LIMIT ? OFFSET ?"
+    if collection:
+        conds.append("d.collection = ?")
+        params.append(collection)
+    if conds:
+        sql += " WHERE " + " AND ".join(conds)
+    sql += " ORDER BY d.collection, d.kind, d.title LIMIT ? OFFSET ?"
     params.extend([max(1, min(limit, 500)), max(0, offset)])
     return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+ETIQUETAS_COLECCION: dict[str, dict[str, str]] = {
+    "mock-eym": {
+        "nombre": "Mock EYM (Curso UDB)",
+        "descripcion": "Corpus inicial de prueba de Electricidad y Magnetismo separado de tus libros nuevos.",
+    },
+    "libros": {
+        "nombre": "Libros de texto",
+        "descripcion": "Libros largos incorporados en data/raw/libros/.",
+    },
+    "recursos-web": {
+        "nombre": "Recursos web",
+        "descripcion": "Artículos y páginas capturadas desde URLs públicas.",
+    },
+    "general": {
+        "nombre": "General / Notas",
+        "descripcion": "Material general o lecciones creadas manualmente.",
+    },
+}
+
+
+def listar_colecciones(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Agrupa métricas reales por colección/carpeta definida en la BD."""
+    rows = conn.execute(
+        """
+        SELECT
+            d.collection,
+            COUNT(DISTINCT d.slug) AS documents_count,
+            COALESCE(SUM(d.pages), 0) AS pages_count,
+            (SELECT COUNT(*) FROM units u JOIN documents d2 ON d2.slug = u.doc WHERE d2.collection = d.collection) AS units_count,
+            (SELECT COUNT(*) FROM figures f JOIN documents d2 ON d2.slug = f.doc WHERE d2.collection = d.collection) AS figures_count,
+            (SELECT COUNT(*) FROM exercises e JOIN documents d2 ON d2.slug = e.doc WHERE d2.collection = d.collection) AS exercises_count,
+            (SELECT COUNT(*) FROM exercises e JOIN documents d2 ON d2.slug = e.doc WHERE d2.collection = d.collection AND e.solucion_estado != 'sin_solucion') AS exercises_with_sol
+        FROM documents d
+        GROUP BY d.collection
+        ORDER BY CASE WHEN d.collection = 'mock-eym' THEN 1 ELSE 0 END, d.collection
+        """
+    ).fetchall()
+    salida: list[dict[str, Any]] = []
+    for r in rows:
+        col = r["collection"]
+        meta = ETIQUETAS_COLECCION.get(col, {})
+        salida.append(
+            {
+                "slug": col,
+                "nombre": meta.get("nombre") or col.replace("-", " ").title(),
+                "descripcion": meta.get("descripcion") or f"Carpeta definida: {col}",
+                "documents_count": r["documents_count"],
+                "pages_count": r["pages_count"],
+                "units_count": r["units_count"],
+                "figures_count": r["figures_count"],
+                "exercises_count": r["exercises_count"],
+                "exercises_with_sol": r["exercises_with_sol"],
+            }
+        )
+    return salida
+
+
+def obtener_estado_extracciones(
+    conn: sqlite3.Connection,
+    *,
+    media_dir: Path | None = None,
+    collection: str | None = None,
+) -> dict[str, Any]:
+    """Devuelve el estado detallado de extracciones por colección y documento."""
+    base_ext = media_dir or get_media_dir()
+    docs = listar_documentos(conn, collection=collection, limit=500)
+    colecciones = listar_colecciones(conn)
+
+    por_coleccion: dict[str, list[dict[str, Any]]] = {}
+    totales = {
+        "collections": len(colecciones),
+        "documents": 0,
+        "pages": 0,
+        "pages_ok": 0,
+        "pages_revisar": 0,
+        "pages_error": 0,
+        "units": 0,
+        "figures": 0,
+        "exercises": 0,
+    }
+
+    for doc in docs:
+        slug = doc["slug"]
+        state_path = base_ext / slug / "state.json"
+        p_ok = 0
+        p_rev = 0
+        p_err = 0
+        niveles: dict[str, int] = {}
+        estrategia = "nivel0"
+        if state_path.is_file():
+            try:
+                st = json.loads(state_path.read_text(encoding="utf-8"))
+                estrategia = str(st.get("estrategia") or "nivel0")
+                for info in st.get("pages", {}).values():
+                    niv = f"N{info.get('nivel', 0)}"
+                    niveles[niv] = niveles.get(niv, 0) + 1
+                    est = info.get("estado", "ok")
+                    if est == "ok":
+                        p_ok += 1
+                    elif est == "revisar":
+                        p_rev += 1
+                    else:
+                        p_err += 1
+            except Exception:
+                pass
+        elif doc["estado"] in ("ok", "indexado"):
+            p_ok = int(doc["pages"] or 0)
+
+        item = {
+            **doc,
+            "estrategia": estrategia,
+            "pages_ok": p_ok,
+            "pages_revisar": p_rev,
+            "pages_error": p_err,
+            "niveles": niveles,
+        }
+        por_coleccion.setdefault(doc["collection"], []).append(item)
+
+        totales["documents"] += 1
+        totales["pages"] += int(doc["pages"] or 0)
+        totales["pages_ok"] += p_ok
+        totales["pages_revisar"] += p_rev
+        totales["pages_error"] += p_err
+        totales["units"] += int(doc["units_count"] or 0)
+        totales["figures"] += int(doc["figures_count"] or 0)
+        totales["exercises"] += int(doc["exercises_count"] or 0)
+
+    return {
+        "totales": totales,
+        "collections": colecciones,
+        "by_collection": por_coleccion,
+    }
 
 
 def obtener_documento(conn: sqlite3.Connection, slug: str) -> dict[str, Any] | None:
@@ -389,6 +530,7 @@ def crear_o_actualizar_unidad(
     title: str,
     kind: str,
     content_md: str,
+    collection: str = "general",
     breadcrumb: list[str] | None = None,
     temas: list[str] | None = None,
     page_start: int = 1,
@@ -398,6 +540,7 @@ def crear_o_actualizar_unidad(
     """Crea o actualiza una unidad directamente en SQLite + FTS5 (sin login)."""
     ahora = datetime.now(timezone.utc).isoformat()
     doc_slug = slugify(doc) or "notas-personales"
+    col_slug = slugify(collection) or "general"
     temas_limpios = [slugify(t) for t in (temas or []) if slugify(t)]
 
     with conn:
@@ -409,12 +552,12 @@ def crear_o_actualizar_unidad(
             conn.execute(
                 """
                 INSERT INTO documents (
-                    slug, kind, title, source_path, raw_path, sha256,
+                    slug, collection, kind, title, source_path, raw_path, sha256,
                     pages, clase, nivel, estado, updated_at
                 )
-                VALUES (?, ?, ?, '', '', '', 1, 'manual', '0', 'ok', ?)
+                VALUES (?, ?, ?, ?, '', '', '', 1, 'manual', '0', 'ok', ?)
                 """,
-                (doc_slug, kind, doc if doc != doc_slug else doc_slug.replace("-", " ").title(), ahora),
+                (doc_slug, col_slug, kind, doc if doc != doc_slug else doc_slug.replace("-", " ").title(), ahora),
             )
 
         if unit_id:

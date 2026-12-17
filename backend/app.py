@@ -38,10 +38,12 @@ from backend.db import (
     eliminar_unidad,
     get_db_path,
     get_media_dir,
+    listar_colecciones,
     listar_documentos,
     listar_ejercicios,
     listar_ingest_runs,
     obtener_documento,
+    obtener_estado_extracciones,
     obtener_ingest_run,
     obtener_unidad_detalle,
     resumen_unidades_tematicas,
@@ -172,13 +174,36 @@ def create_app(
     @app.get("/api/documents")
     def api_documents(
         kind: str | None = Query(None),
+        collection: str | None = Query(None),
         limit: int = Query(100, ge=1, le=500),
         offset: int = Query(0, ge=0),
     ) -> dict[str, Any]:
         conn = _conn()
         try:
-            items = listar_documentos(conn, kind=kind, limit=limit, offset=offset)
+            items = listar_documentos(
+                conn, kind=kind, collection=collection, limit=limit, offset=offset
+            )
             return {"items": items, "count": len(items), "limit": limit, "offset": offset}
+        finally:
+            conn.close()
+
+    @app.get("/api/collections")
+    def api_collections() -> dict[str, Any]:
+        conn = _conn()
+        try:
+            return {"items": listar_colecciones(conn)}
+        finally:
+            conn.close()
+
+    @app.get("/api/extractions")
+    def api_extractions(collection: str | None = Query(None)) -> dict[str, Any]:
+        conn = _conn()
+        try:
+            data = obtener_estado_extracciones(
+                conn, media_dir=app.state.media_dir, collection=collection
+            )
+            data["jobs"] = listar_ingest_runs(conn, limit=25)
+            return data
         finally:
             conn.close()
 
@@ -283,6 +308,7 @@ def create_app(
                 conn,
                 unit_id=None,
                 doc=payload.doc,
+                collection=payload.collection,
                 title=payload.title,
                 kind=payload.kind,
                 content_md=payload.content_md,
@@ -303,6 +329,7 @@ def create_app(
                 conn,
                 unit_id=unit_id,
                 doc=payload.doc,
+                collection=payload.collection,
                 title=payload.title,
                 kind=payload.kind,
                 content_md=payload.content_md,
@@ -388,6 +415,7 @@ def create_app(
         background_tasks: BackgroundTasks,
         file: UploadFile = File(...),
         kind: str = Form("discusion"),
+        collection: str = Form(""),
         title: str = Form(""),
         unidad_tematica: str = Form(""),
     ) -> dict[str, Any]:
@@ -432,7 +460,9 @@ def create_app(
             titulo_final = title.strip() or Path(nombre_orig).stem.replace("_", " ").replace("-", " ")
             slug_base = slugify(titulo_final) or f"doc-{digest[:8]}"
             grupo = GRUPO_POR_KIND.get(kind, "manual")
-            raw_dir = (app.state.data_dir / "raw" / grupo).resolve()
+            col_final = slugify(collection) if collection.strip() else ("libros" if kind == "libro" else grupo)
+            carpeta_raw = "libros" if kind == "libro" else col_final
+            raw_dir = (app.state.data_dir / "raw" / carpeta_raw).resolve()
             raw_dir.mkdir(parents=True, exist_ok=True)
             destino = (raw_dir / f"{slug_base}{ext}").resolve()
             destino.relative_to(raw_dir)  # seguridad anti path traversal
@@ -445,7 +475,7 @@ def create_app(
                 slug=slug_base,
                 status="en_cola",
                 stage="guardando",
-                message="Archivo guardado; iniciando pipeline.",
+                message=f"[{col_final}] Archivo guardado; iniciando pipeline.",
             )
         finally:
             conn.close()
@@ -456,6 +486,7 @@ def create_app(
             slug=slug_base,
             raw_path=destino,
             kind=kind,
+            collection=col_final,
             title=titulo_final,
             digest=digest,
             db_path=app.state.db_path,
@@ -468,6 +499,7 @@ def create_app(
             "run_id": run_id,
             "duplicate": False,
             "slug": slug_base,
+            "collection": col_final,
             "status": "en_cola",
         }
 
@@ -494,11 +526,13 @@ def create_app(
         finally:
             conn.close()
 
+        col_final = slugify(payload.collection) or "recursos-web"
         background_tasks.add_task(
             procesar_url_ingesta,
             run_id=run_id,
             url=url_limpia,
             kind=payload.kind,
+            collection=col_final,
             title=payload.title,
             db_path=app.state.db_path,
             extracted_dir=app.state.media_dir,
@@ -506,7 +540,7 @@ def create_app(
             content_dir=app.state.data_dir / "content",
             repo_root=REPO_ROOT,
         )
-        return {"run_id": run_id, "url": url_limpia, "status": "en_cola"}
+        return {"run_id": run_id, "url": url_limpia, "collection": col_final, "status": "en_cola"}
 
     @app.get("/api/ingest/jobs")
     def api_ingest_jobs(limit: int = Query(25, ge=1, le=100)) -> dict[str, Any]:
@@ -537,12 +571,15 @@ def create_app(
     # =========================================================================
 
     @app.get("/", response_class=HTMLResponse)
-    def page_home(request: Request) -> HTMLResponse:
+    def page_home(request: Request, collection: str | None = Query(None)) -> HTMLResponse:
         conn = _conn()
         try:
+            colecciones = listar_colecciones(conn)
+            docs = listar_documentos(conn, collection=collection or None, limit=300)
             topics = resumen_unidades_tematicas(conn)
-            docs = listar_documentos(conn, limit=100)
+            tiene_temas_eym = any(t["units_count"] > 0 for t in topics)
             stats = {
+                "collections": len(colecciones),
                 "documents": conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0],
                 "units": conn.execute("SELECT COUNT(*) FROM units").fetchone()[0],
                 "exercises": conn.execute("SELECT COUNT(*) FROM exercises").fetchone()[0],
@@ -550,7 +587,39 @@ def create_app(
             return templates.TemplateResponse(
                 request,
                 "home.html",
-                {"topics": topics, "docs": docs, "stats": stats},
+                {
+                    "collections": colecciones,
+                    "collection_filter": collection or "",
+                    "topics": topics,
+                    "tiene_temas_eym": tiene_temas_eym,
+                    "docs": docs,
+                    "stats": stats,
+                },
+            )
+        finally:
+            conn.close()
+
+    @app.get("/extracciones", response_class=HTMLResponse)
+    def page_extractions(request: Request, collection: str | None = Query(None)) -> HTMLResponse:
+        conn = _conn()
+        try:
+            resumen = obtener_estado_extracciones(
+                conn, media_dir=app.state.media_dir, collection=collection or None
+            )
+            jobs = listar_ingest_runs(conn, limit=25)
+            has_active = any(
+                j["status"] in ("en_cola", "guardando", "extrayendo", "segmentando", "indexando")
+                for j in jobs
+            )
+            return templates.TemplateResponse(
+                request,
+                "extracciones.html",
+                {
+                    "resumen": resumen,
+                    "collection_filter": collection or "",
+                    "jobs": jobs,
+                    "has_active": has_active,
+                },
             )
         finally:
             conn.close()
@@ -670,11 +739,12 @@ def create_app(
     def page_new_unit(request: Request) -> HTMLResponse:
         conn = _conn()
         try:
-            docs = listar_documentos(conn, limit=100)
+            docs = listar_documentos(conn, limit=200)
+            colecciones = listar_colecciones(conn)
             return templates.TemplateResponse(
                 request,
                 "editar.html",
-                {"unidad": None, "docs": docs, "es_nuevo": True},
+                {"unidad": None, "docs": docs, "collections": colecciones, "es_nuevo": True},
             )
         finally:
             conn.close()
@@ -691,11 +761,12 @@ def create_app(
                     {"titulo": "Lección no encontrada", "mensaje": f"No se encontró '{unit_id}' para editar."},
                     status_code=404,
                 )
-            docs = listar_documentos(conn, limit=100)
+            docs = listar_documentos(conn, limit=200)
+            colecciones = listar_colecciones(conn)
             return templates.TemplateResponse(
                 request,
                 "editar.html",
-                {"unidad": unidad, "docs": docs, "es_nuevo": False},
+                {"unidad": unidad, "docs": docs, "collections": colecciones, "es_nuevo": False},
             )
         finally:
             conn.close()
@@ -705,6 +776,7 @@ def create_app(
         conn = _conn()
         try:
             jobs = listar_ingest_runs(conn, limit=25)
+            colecciones = listar_colecciones(conn)
             has_active = any(
                 j["status"] in ("en_cola", "guardando", "extrayendo", "segmentando", "indexando")
                 for j in jobs
@@ -714,6 +786,7 @@ def create_app(
                 "ingestar.html",
                 {
                     "jobs": jobs,
+                    "collections": colecciones,
                     "has_active": has_active,
                     "unidades_tematicas": UNIDADES_TEMATICAS,
                 },

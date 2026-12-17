@@ -151,6 +151,7 @@ class DocumentoCatalogo(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     slug: str
+    collection: str = "general"
     kind: KindDocumento
     title: str = Field(min_length=1)
     source_path: str = ""

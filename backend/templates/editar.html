@@ -15,14 +15,25 @@
     <h2 style="margin-top:0;font-size:1.05rem;">Contenido de la lección</h2>
     <input type="hidden" id="u-id" value="{{ unidad.id if unidad else '' }}">
 
-    <div class="form-group">
-      <label for="u-doc">Documento / slug de colección</label>
-      <input id="u-doc" type="text" required value="{{ unidad.doc if unidad else 'notas-personales' }}" list="docs-list">
-      <datalist id="docs-list">
-        {% for d in docs %}
-          <option value="{{ d.slug }}">{{ d.title }}</option>
-        {% endfor %}
-      </datalist>
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="u-doc">Documento / slug</label>
+        <input id="u-doc" type="text" required value="{{ unidad.doc if unidad else 'notas-personales' }}" list="docs-list">
+        <datalist id="docs-list">
+          {% for d in docs %}
+            <option value="{{ d.slug }}">{{ d.title }}</option>
+          {% endfor %}
+        </datalist>
+      </div>
+      <div class="form-group">
+        <label for="u-col">Carpeta / Colección</label>
+        <input id="u-col" type="text" value="general" list="cols-list" placeholder="general, libros, mock-eym…">
+        <datalist id="cols-list">
+          {% for c in collections %}
+            <option value="{{ c.slug }}">{{ c.nombre }}</option>
+          {% endfor %}
+        </datalist>
+      </div>
     </div>
 
     <div class="form-group">
@@ -155,6 +166,7 @@
     const uid = document.getElementById("u-id").value.trim();
     const payload = {
       doc: document.getElementById("u-doc").value.trim(),
+      collection: document.getElementById("u-col").value.trim() || "general",
       title: document.getElementById("u-title").value.trim(),
       kind: document.getElementById("u-kind").value,
       temas: document.getElementById("u-temas").value.split(",").map(s => s.trim()).filter(Boolean),

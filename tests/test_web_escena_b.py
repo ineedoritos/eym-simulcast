@@ -33,16 +33,18 @@ def test_api_frontend_editar_y_media_seguro(tmp_path: Path):
     # 1. Health y páginas vacías sin error
     assert client.get("/api/health").json()["status"] == "ok"
     assert client.get("/").status_code == 200
+    assert client.get("/extracciones").status_code == 200
     assert client.get("/ejercicios").status_code == 200
     assert client.get("/progreso").status_code == 200
     assert client.get("/nuevo").status_code == 200
     assert client.get("/ingestar").status_code == 200
 
-    # 2. Crear lección vía API (#46)
+    # 2. Crear lección vía API (#46) en una colección personalizada
     r_create = client.post(
         "/api/units",
         json={
             "doc": "notas-eym",
+            "collection": "calculo-vectorial",
             "title": "Ley de Coulomb básica",
             "kind": "leccion",
             "temas": ["ley-de-coulomb", "campo-electrico"],
@@ -52,6 +54,12 @@ def test_api_frontend_editar_y_media_seguro(tmp_path: Path):
     assert r_create.status_code == 201
     unit = r_create.json()
     unit_id = unit["id"]
+
+    cols = client.get("/api/collections").json()["items"]
+    assert any(c["slug"] == "calculo-vectorial" for c in cols)
+    ext_res = client.get("/api/extractions").json()
+    assert "calculo-vectorial" in ext_res["by_collection"]
+    assert client.get("/extracciones", params={"collection": "calculo-vectorial"}).status_code == 200
 
     # Rechazar fórmula LaTeX inválida (422)
     r_bad = client.post(
@@ -144,18 +152,19 @@ def test_ingesta_archivo_dedupe_y_scraping_url(tmp_path: Path):
     app = create_app(db_path=db_path, media_dir=media_dir, data_dir=tmp_path)
     client = TestClient(app)
 
-    # 1. Subir PDF válido
+    # 1. Subir PDF válido a una colección específica ("mi-libro")
     pdf_bytes = _crear_pdf_minimo(
         "1. Calcule la fuerza electrica de Coulomb entre dos cargas de 3 uC."
     )
     r_up = client.post(
         "/api/ingest/file",
         files={"file": ("discusion_test.pdf", pdf_bytes, "application/pdf")},
-        data={"kind": "discusion", "title": "Discusion Test"},
+        data={"kind": "discusion", "collection": "mi-libro", "title": "Discusion Test"},
     )
     assert r_up.status_code == 202
     data_up = r_up.json()
     assert data_up["duplicate"] is False
+    assert data_up["collection"] == "mi-libro"
     slug = data_up["slug"]
 
     # Verificar que el trabajo terminó y quedó buscable en FTS5

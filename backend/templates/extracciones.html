@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Mis extracciones — EYM SIMULCAST{% endblock %}
+{% block content %}
+<section class="hero-editorial">
+  <div>
+    <h1>Mis extracciones</h1>
+    <div class="hero-stats">
+      <span><strong>{{ resumen.totales.collections }}</strong> carpetas/colecciones</span>
+      <span><strong>{{ resumen.totales.documents }}</strong> documentos</span>
+      <span><strong>{{ resumen.totales.pages }}</strong> páginas (ok={{ resumen.totales.pages_ok }}, revisar={{ resumen.totales.pages_revisar }}, error={{ resumen.totales.pages_error }})</span>
+      <span><strong>{{ resumen.totales.units }}</strong> unidades</span>
+      <span><strong>{{ resumen.totales.figures }}</strong> figuras</span>
+      <span><strong>{{ resumen.totales.exercises }}</strong> ejercicios</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <a class="btn btn-primary" href="/ingestar">Ingestar nuevo material</a>
+    <a class="btn" href="/">Ver catálogo</a>
+  </div>
+</section>
+
+<section style="margin-bottom:1.75rem;">
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+    <span class="muted">Filtrar carpeta:</span>
+    <a class="btn btn-sm {% if not collection_filter %}btn-primary{% endif %}" href="/extracciones">Todas ({{ resumen.collections|length }})</a>
+    {% for col in resumen.collections %}
+      <a class="btn btn-sm {% if collection_filter == col.slug %}btn-primary{% endif %}" href="/extracciones?collection={{ col.slug }}">
+        {{ col.nombre }} ({{ col.documents_count }})
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if not resumen.by_collection %}
+  <section class="panel empty-state" style="margin-bottom:2rem;">
+    <h2>No hay extracciones registradas todavía</h2>
+    <p>Sube un PDF/imagen o pega una URL desde <a href="/ingestar">/ingestar</a>, o ejecuta el pipeline en local.</p>
+  </section>
+{% else %}
+  {% for col in resumen.collections %}
+    {% set docs_col = resumen.by_collection.get(col.slug, []) %}
+    {% if docs_col %}
+      <section class="panel" style="margin-bottom:1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+          <div>
+            <h2 style="margin:0;">{{ col.nombre }} <code class="badge">{{ col.slug }}</code></h2>
+            <p class="muted" style="margin:0.2rem 0 0;">{{ col.descripcion }}</p>
+          </div>
+          <div class="muted">
+            {{ col.documents_count }} docs · {{ col.pages_count }} págs · {{ col.units_count }} u · {{ col.figures_count }} figs · {{ col.exercises_count }} ej ({{ col.exercises_with_sol }} con resp.)
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.88rem;">
+            <thead>
+              <tr style="text-align:left;border-bottom:1px solid var(--rule-strong);">
+                <th style="padding:0.45rem;">Documento</th>
+                <th style="padding:0.45rem;">Tipo</th>
+                <th style="padding:0.45rem;">Páginas (ok/rev/err)</th>
+                <th style="padding:0.45rem;">Niveles</th>
+                <th style="padding:0.45rem;">Unidades / Figs / Ej</th>
+                <th style="padding:0.45rem;">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in docs_col %}
+                <tr style="border-bottom:1px solid var(--rule);">
+                  <td style="padding:0.45rem;">
+                    <a href="/libro/{{ d.slug }}"><strong>{{ d.title }}</strong></a><br>
+                    <span class="mono muted">{{ d.slug }}</span>
+                  </td>
+                  <td style="padding:0.45rem;"><span class="badge">{{ d.kind }}</span></td>
+                  <td style="padding:0.45rem;">
+                    {{ d.pages }} ({{ d.pages_ok }} / {{ d.pages_revisar }} / {{ d.pages_error }})
+                  </td>
+                  <td style="padding:0.45rem;">
+                    {% if d.niveles %}
+                      {% for niv, cnt in d.niveles.items() %}
+                        <span class="badge">{{ niv }}:{{ cnt }}</span>
+                      {% endfor %}
+                    {% else %}
+                      <span class="muted">N{{ d.nivel }}</span>
+                    {% endif %}
+                  </td>
+                  <td style="padding:0.45rem;">
+                    {{ d.units_count }} u · {{ d.figures_count }} figs · {{ d.exercises_count }} ej
+                  </td>
+                  <td style="padding:0.45rem;">
+                    {% if d.estado in ('ok', 'indexado') %}
+                      <span class="badge badge-ok">{{ d.estado }}</span>
+                    {% elif d.estado == 'revisar' %}
+                      <span class="badge badge-warn">{{ d.estado }}</span>
+                    {% elif d.estado == 'error' %}
+                      <span class="badge badge-err">{{ d.estado }}</span>
+                    {% else %}
+                      <span class="badge">{{ d.estado }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+<section class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+    <h2 style="margin:0;font-size:1.1rem;">Cola y actividad reciente</h2>
+    <button
+      class="btn btn-sm"
+      type="button"
+      hx-get="/ingestar/jobs"
+      hx-target="#ingest-jobs-container"
+      hx-swap="outerHTML"
+    >Actualizar</button>
+  </div>
+  {% include "partials/ingest_jobs.html" %}
+</section>
+{% endblock %}

@@ -6,7 +6,7 @@
 Permitir que el usuario incorpore material nuevo desde la interfaz local —subiendo archivos (**PDF, PNG, JPEG**) o pegando **URLs web** para extraer su contenido— reutilizando el mismo pipeline de la Escena A (`data/raw/` → `data/eym.sqlite`) sin duplicar lógica ni pasar por un panel admin.
 
 ## 2. Flujo A — Subida de archivos (PDF e imágenes)
-1. **Formulario (`POST /api/ingest/file`):** recibe archivo, `kind` (`libro`, `presentacion`, `clase`, `guia_lab`, `rubrica`, `discusion`, `repaso`, `evaluacion`, `imagen`), unidad temática opcional (I–VI) y título opcional.
+1. **Formulario (`POST /api/ingest/file`):** recibe archivo, `kind` (`libro`, `presentacion`, `clase`, `guia_lab`, `rubrica`, `discusion`, `repaso`, `evaluacion`, `imagen`), `collection` (carpeta lógica destino, p. ej. `libros`, `mock-eym`, o una carpeta nueva definida por el usuario), unidad temática opcional y título opcional.
 2. **Validación y guardado:** verifica extensión y tamaño; calcula `sha256` y verifica en `data/catalogo.json` / `data/eym.sqlite` si ya existe (si es duplicado exacto, avisa y no reprocesa). Guarda el archivo en `data/raw/<grupo>/<slug>.<ext>`. Nunca modifica `EYM-20261216T210421Z-1-001/EYM/`.
 3. **Ejecución en segundo plano:** registra un trabajo en `ingest_runs` y ejecuta en orden:
    - Extracción (`10_extraer`): nivel 0 (PyMuPDF4LLM) por defecto; si detecta `diapositiva_visual` o `escaneado` y el nivel 1 no está instalado, deja las páginas marcadas `revisar` para no bloquear el servidor.
