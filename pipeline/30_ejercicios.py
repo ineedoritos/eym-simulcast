@@ -49,6 +49,12 @@ SOLUCION_MARCADOR_RE = re.compile(
 RESPUESTA_MARCADOR_RE = re.compile(
     r"(?im)^(?:#{1,4}\s*)?(?:\*{1,2})?(respuesta(?:\s+final)?|resp\.?|r/)(?:\*{1,2})?\s*[:.\-]?\s*(.+)$"
 )
+RESPUESTA_INLINE_R_RE = re.compile(
+    r"(?im)(?:^|\s)(?:\*{1,2})?R/\s*(.+?)(?:\*{1,2})?\s*$"
+)
+RESPUESTA_FINAL_ITEM_RE = re.compile(
+    r"^(?:#{1,4}\s*)?(\d{1,3})\s*[\)\.\-]\s*(.*)$"
+)
 PASO_ENCABEZADO_RE = re.compile(
     r"(?im)^(?:paso\s+(\d+)|(\d+)\s*[\.\)])\s*[:.\-]?\s*(.+)$"
 )
@@ -90,6 +96,52 @@ def _extraer_latex_representativo(texto: str) -> str:
     if m_l:
         return m_l.group(1).strip()
     return ""
+
+
+def _parsear_respuestas_finales(respuestas_md: str) -> dict[str, str]:
+    """Extrae un mapa ``{numero_str: texto_respuesta}`` desde la sección final.
+
+    Soporta respuestas en una o dos columnas (p. ej. ``**1)** ... **28)** ...``).
+    """
+    if not respuestas_md.strip():
+        return {}
+
+    # Quitar encabezado RESPUESTAS y marcas de formato simples (** / <u> / lista '- ')
+    lineas_sin_header = [
+        ln
+        for ln in respuestas_md.splitlines()
+        if not re.match(r"^(?:#{1,3}\s*)?(?:[*_`]|</?u>|\s)*RESPUESTAS\b", ln.strip(), re.IGNORECASE)
+    ]
+    texto = "\n".join(lineas_sin_header)
+    texto = re.sub(r"</?u>", "", texto, flags=re.IGNORECASE)
+    texto = re.sub(r"<sup>\s*(?:\*\*)?\s*([^<]+?)\s*(?:\*\*)?\s*</sup>", r"^{\1}", texto, flags=re.IGNORECASE)
+    texto = re.sub(r"<sub>\s*(?:\*\*)?\s*([^<]+?)\s*(?:\*\*)?\s*</sub>", r"_{\1}", texto, flags=re.IGNORECASE)
+    texto = texto.replace("**", "")
+    texto = re.sub(r"(?m)^\s*-\s+", "", texto)
+    texto = re.sub(r"\s+", " ", texto).strip()
+
+    patron = re.compile(r"(?:^|\s)(\d{1,3})\)\s+")
+    matches = list(patron.finditer(texto))
+    if not matches:
+        return {}
+
+    mapa: dict[str, str] = {}
+    for idx, m in enumerate(matches):
+        num = str(int(m.group(1)))
+        ini = m.end()
+        fin = matches[idx + 1].start() if idx + 1 < len(matches) else len(texto)
+        val = texto[ini:fin].strip()
+        if val:
+            mapa[num] = val
+    return mapa
+
+
+def _normalizar_respuesta_texto(texto: str) -> str:
+    """Limpia etiquetas HTML simples y normaliza potencias básicas para mostrar."""
+    limpio = re.sub(r"<sup>\s*([^<]+?)\s*</sup>", r"^{\1}", texto, flags=re.IGNORECASE)
+    limpio = re.sub(r"<sub>\s*([^<]+?)\s*</sub>", r"_{\1}", limpio, flags=re.IGNORECASE)
+    limpio = re.sub(r"\s+", " ", limpio).strip()
+    return limpio
 
 
 def _extraer_solucion(texto_unidad: str) -> tuple[str, Solucion]:
@@ -174,11 +226,17 @@ def _extraer_solucion(texto_unidad: str) -> tuple[str, Solucion]:
             pasos=pasos,
         )
 
-    # Caso: no hay bloque "Solución:", pero sí una línea "Respuesta:" al final
-    m_resp = RESPUESTA_MARCADOR_RE.search(texto_unidad)
+    # Caso: no hay bloque "Solución:", pero sí una línea "R/ ..." o "Respuesta:"
+    m_resp = RESPUESTA_INLINE_R_RE.search(texto_unidad) or RESPUESTA_MARCADOR_RE.search(texto_unidad)
     if m_resp:
-        enunciado = texto_unidad[: m_resp.start()].strip()
-        raw_resp = m_resp.group(2).strip()
+        enunciado = (
+            texto_unidad[: m_resp.start()].strip()
+            + "\n"
+            + texto_unidad[m_resp.end() :].strip()
+        ).strip()
+        raw_resp = _normalizar_respuesta_texto(
+            m_resp.group(1 if m_resp.re is RESPUESTA_INLINE_R_RE else 2).strip()
+        )
         latex_resp = _extraer_latex_representativo(raw_resp) or raw_resp
         return enunciado or texto_unidad.strip(), Solucion(
             estado="parcial",
@@ -188,7 +246,7 @@ def _extraer_solucion(texto_unidad: str) -> tuple[str, Solucion]:
                     n=1,
                     titulo="Respuesta de la fuente",
                     latex=latex_resp,
-                    explicacion=f"La fuente solo indica la respuesta final: {raw_resp}",
+                    explicacion=f"La fuente indica la respuesta: {raw_resp}",
                 )
             ],
         )
@@ -237,7 +295,11 @@ def extraer_ejercicios_documento(
             f"No existe {manifest_path}. Ejecuta primero 20_segmentar.py --doc {slug}"
         )
 
-    manifiesto = ManifiestoUnidades.model_validate(leer_json(manifest_path))
+    raw_manifest = leer_json(manifest_path)
+    manifiesto = ManifiestoUnidades.model_validate(raw_manifest)
+    respuestas_finales = _parsear_respuestas_finales(
+        str(raw_manifest.get("respuestas_finales_md") or "")
+    )
     ejercicios: list[Ejercicio] = []
 
     for unidad in manifiesto.units:
@@ -265,6 +327,21 @@ def extraer_ejercicios_documento(
 
             enunciado, solucion = _extraer_solucion(cuerpo)
             numero = _numero_de_unidad(unidad.id, unidad.title, enunciado, unidad.order)
+            if solucion.estado == "sin_solucion" and numero in respuestas_finales:
+                resp_txt = _normalizar_respuesta_texto(respuestas_finales[numero])
+                latex_resp = _extraer_latex_representativo(resp_txt) or resp_txt
+                solucion = Solucion(
+                    estado="parcial",
+                    respuesta_final_latex=latex_resp,
+                    pasos=[
+                        PasoSolucion(
+                            n=1,
+                            titulo="Respuesta oficial de la discusión",
+                            latex=latex_resp,
+                            explicacion=f"Respuesta registrada al final del documento: {resp_txt}",
+                        )
+                    ],
+                )
             titulo_ej = _titulo_limpio_ejercicio(unidad.title, numero)
             ej_id = f"{unidad.id}#ej-01"
             payload_hash = sha256_texto(f"{ej_id}|{enunciado}|{solucion.model_dump_json()}")

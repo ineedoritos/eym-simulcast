@@ -38,7 +38,11 @@ from pipeline.esquemas import ManifiestoUnidades, Unidad
 PAGE_MARKER_RE = re.compile(r"<!--\s*page:\s*(\d+)\s*-->")
 MD_HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 PROBLEMA_RE = re.compile(
-    r"^(?:#{1,3}\s*)?(?:(?:problema|ejercicio|pregunta)\s*(?:no\.?|n°|#)?\s*)?(\d{1,3})\s*[\.\)]\s+(.+)$",
+    r"^(?:[-*]\s+)?(?:#{1,3}\s*)?(?:\*{1,2})?(?:(?:problema|ejercicio|pregunta)\s*(?:no\.?|n°|#)?\s*)?(\d{1,3})\s*(?:[\.\)]|\-(?!\d))\s*(?:\*{1,2})?\s*(.+)$",
+    re.IGNORECASE,
+)
+RESPUESTAS_SECCION_RE = re.compile(
+    r"^(?:#{1,3}\s*)?(?:[*_`]|</?u>|\s)*RESPUESTAS(?:\s+(?:DE\s+)?(?:LA\s+)?DISCUSI[OÓ]N\s*\d*)?(?:[*_`]|</?u>|\s|:)*$",
     re.IGNORECASE,
 )
 SUBSECCION_NUM_RE = re.compile(r"^\d+\.\d+\s+[A-ZÁÉÍÓÚÑ]")
@@ -236,8 +240,12 @@ def _segmentar_discusion(
     paginas: dict[int, str],
     doc_title: str,
     kind: str,
-) -> tuple[list[dict[str, Any]], list[int]]:
-    """Segmenta discusiones, repasos y evaluaciones en problemas numerados."""
+) -> tuple[list[dict[str, Any]], list[int], str]:
+    """Segmenta discusiones, repasos y evaluaciones en problemas numerados.
+
+    Separa la sección final de respuestas (p. ej. ``RESPUESTAS DISCUSIÓN 1``)
+    para no crear unidades basura y devolverla aparte a ``30_ejercicios.py``.
+    """
     prefijo_ruta = "pregunta" if kind == "evaluacion" else "problema"
     prefijo_titulo = "Pregunta" if kind == "evaluacion" else "Problema"
 
@@ -246,6 +254,8 @@ def _segmentar_discusion(
     subtema_actual: str | None = None
     paginas_con_unidad: set[int] = set()
     preambulo_lineas: list[tuple[int, str]] = []
+    respuestas_lineas: list[str] = []
+    en_respuestas = False
 
     for pag in sorted(paginas.keys()):
         texto = paginas[pag]
@@ -253,6 +263,17 @@ def _segmentar_discusion(
             continue
         for linea in texto.splitlines():
             s = linea.strip()
+            if en_respuestas:
+                respuestas_lineas.append(linea)
+                paginas_con_unidad.add(pag)
+                continue
+
+            if RESPUESTAS_SECCION_RE.match(s):
+                en_respuestas = True
+                respuestas_lineas.append(s)
+                paginas_con_unidad.add(pag)
+                continue
+
             if not s:
                 if actual is not None:
                     actual["lineas"].append("")
@@ -268,7 +289,7 @@ def _segmentar_discusion(
             m_prob = PROBLEMA_RE.match(s)
             if m_prob and not SUBSECCION_NUM_RE.match(s):
                 num = int(m_prob.group(1))
-                # Evitar falsos positivos de listas sueltas con número repetido o salto absurdo
+                # Evitar falsos positivos de listas sueltas con número repetido
                 if actual is not None and num == actual["numero"]:
                     actual["lineas"].append(s)
                     actual["pages"].add(pag)
@@ -340,7 +361,7 @@ def _segmentar_discusion(
             paginas_con_unidad.update(paginas_preambulo)
 
     ignoradas = sorted(p for p in paginas.keys() if p not in paginas_con_unidad)
-    return bloques, ignoradas
+    return bloques, ignoradas, "\n".join(respuestas_lineas).strip()
 
 
 def _segmentar_guia_lab(
@@ -626,8 +647,11 @@ def segmentar_documento(
     figuras: list[dict[str, Any]] = leer_json(figures_path) if figures_path.is_file() else []
     figuras_por_pag = _figuras_por_pagina(figuras)
 
+    respuestas_finales_md = ""
     if kind in ("discusion", "repaso", "evaluacion"):
-        bloques, ignoradas = _segmentar_discusion(paginas, doc_title, kind)
+        bloques, ignoradas, respuestas_finales_md = _segmentar_discusion(
+            paginas, doc_title, kind
+        )
     elif kind == "guia_lab":
         bloques, ignoradas = _segmentar_guia_lab(paginas, doc_title)
     elif kind == "rubrica":
@@ -714,7 +738,10 @@ def segmentar_documento(
         units=unidades,
         generated_at=datetime.now(timezone.utc).isoformat(),
     )
-    escribir_json(carpeta_units / "manifest.json", manifiesto.model_dump())
+    payload_manifiesto = manifiesto.model_dump()
+    if respuestas_finales_md:
+        payload_manifiesto["respuestas_finales_md"] = respuestas_finales_md
+    escribir_json(carpeta_units / "manifest.json", payload_manifiesto)
     return manifiesto
 
 

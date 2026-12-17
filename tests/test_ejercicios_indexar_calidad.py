@@ -233,3 +233,76 @@ def test_actualizar_ledger_solo_toca_filas_procesadas(tmp_path: Path):
     assert "| discusion-02 | discusion | 6 | digital_texto | 0 | pendiente | intacta |" in texto
     assert "| `indexado` | 1 |" in texto
     assert "| `pendiente` | 1 |" in texto
+
+
+def test_discusion_con_respuestas_al_final_y_formato_guion(tmp_path: Path):
+    ext_dir = tmp_path / "extracted"
+    units_dir = tmp_path / "units"
+    content_dir = tmp_path / "content"
+
+    # Caso A: respuestas al final en 2 columnas (estilo discusion-01)
+    d1 = ext_dir / "discusion-01"
+    escribir_texto(
+        d1 / "doc.md",
+        """<!-- page: 1 -->
+1. Calcule la carga en la moneda de cobre.
+2. Calcule el número de protones en el anillo.
+
+<!-- page: 2 -->
+# **<u>RESPUESTAS DISCUSIÓN 1</u>**
+
+**1) a) 7.18 x 10**<sup>**11**</sup> **2)** 4.27x10<sup>24</sup> protones
+""",
+    )
+    escribir_json(d1 / "figures.json", [])
+    escribir_json(d1 / "state.json", {"pages": {"1": {"estado": "ok"}, "2": {"estado": "ok"}}})
+
+    m1 = seg.segmentar_documento(
+        "discusion-01",
+        doc_meta={"kind": "discusion", "title": "Discusión 1", "pages": 2},
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        repo_root=tmp_path,
+    )
+    assert len(m1.units) == 2
+    ej1 = ej_mod.extraer_ejercicios_documento(
+        "discusion-01",
+        units_dir=units_dir,
+        content_dir=content_dir,
+        repo_root=tmp_path,
+    )
+    assert len(ej1.ejercicios) == 2
+    assert ej1.ejercicios[0].solucion.estado == "parcial"
+    assert "7.18" in (ej1.ejercicios[0].solucion.respuesta_final_latex or "")
+    assert ej1.ejercicios[1].solucion.estado == "parcial"
+    assert "4.27" in (ej1.ejercicios[1].solucion.respuesta_final_latex or "")
+
+    # Caso B: guion y R/ inline (estilo discusion-02..06)
+    d2 = ext_dir / "discusion-02"
+    escribir_texto(
+        d2 / "doc.md",
+        """<!-- page: 1 -->
+18-Una esfera metálica de 15 cm tiene carga de 3 uC.
+R/ a) 1.2x10^6 V/m b) 1.80x10^5 V
+""",
+    )
+    escribir_json(d2 / "figures.json", [])
+    escribir_json(d2 / "state.json", {"pages": {"1": {"estado": "ok"}}})
+    m2 = seg.segmentar_documento(
+        "discusion-02",
+        doc_meta={"kind": "discusion", "title": "Discusión 2", "pages": 1},
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        repo_root=tmp_path,
+    )
+    assert len(m2.units) == 1
+    ej2 = ej_mod.extraer_ejercicios_documento(
+        "discusion-02",
+        units_dir=units_dir,
+        content_dir=content_dir,
+        repo_root=tmp_path,
+    )
+    assert len(ej2.ejercicios) == 1
+    assert ej2.ejercicios[0].numero == "18"
+    assert ej2.ejercicios[0].solucion.estado == "parcial"
+    assert "1.2x10^6" in (ej2.ejercicios[0].solucion.respuesta_final_latex or "")
