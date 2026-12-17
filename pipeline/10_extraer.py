@@ -112,6 +112,7 @@ def _renderizar_tablas_como_imagenes(
     images_dir: Path,
     hashes_guardados: dict[str, str],
     orden_inicial: int = 0,
+    fallbacks_pagina: bool = False,
 ) -> list[dict[str, Any]]:
     """Si una página tiene tablas sin imagen ni Markdown, recorta la tabla como PNG."""
     figuras: list[dict[str, Any]] = []
@@ -122,6 +123,30 @@ def _renderizar_tablas_como_imagenes(
         bboxes = []
 
     if not bboxes:
+        if fallbacks_pagina:
+            images_dir.mkdir(parents=True, exist_ok=True)
+            pix = page.get_pixmap(dpi=VECTOR_DPI, alpha=False)
+            png_bytes = pix.tobytes("png")
+            img_hash = hashlib.sha256(png_bytes).hexdigest()[:10]
+            if img_hash not in hashes_guardados:
+                nombre = f"p{page_num:04d}_tab{orden_inicial + 1:02d}_{img_hash}.png"
+                (images_dir / nombre).write_bytes(png_bytes)
+                hashes_guardados[img_hash] = f"images/{nombre}"
+                figuras.append(
+                    {
+                        "id": f"{slug}:fig:{page_num}:{orden_inicial + 1}",
+                        "doc": slug,
+                        "page": page_num,
+                        "file": f"images/{nombre}",
+                        "url": f"/media/{slug}/images/{nombre}",
+                        "kind": "pagina_completa",
+                        "caption": f"Tabla / Rúbrica (página {page_num})",
+                        "caption_inferido": True,
+                        "bbox": [0.0, 0.0, round(page.rect.width, 2), round(page.rect.height, 2)],
+                        "width": pix.width,
+                        "height": pix.height,
+                    }
+                )
         return figuras
 
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -590,6 +615,9 @@ def _intercalar_figuras_en_markdown(
                 break
 
         if idx_encontrado != -1:
+            # Nunca insertar una imagen en medio de una tabla Markdown
+            while idx_encontrado + 1 < len(lineas) and lineas[idx_encontrado + 1].lstrip().startswith("|"):
+                idx_encontrado += 1
             inserciones_despues_de.setdefault(idx_encontrado, []).append(marcador)
         else:
             al_final.append(marcador)
@@ -997,10 +1025,13 @@ def extraer_documento_nivel0(
             )
             texto_md = res_pag["texto_md"]
 
-            # Regla de tablas: buscar imagen primero; si no está, usar MarkItDown (y si falla, recortar tabla)
+            # Regla de tablas: buscar imagen primero; si no está, usar MarkItDown (y en rúbricas/tablas vectoriales sin bbox, renderizar respaldo visual)
             if _tiene_tablas_pagina(page, texto_md, doc_kind):
                 tiene_img_tabla = any(
-                    "tabla" in str(f.get("caption", "")).lower() for f in figs_pag
+                    "tabla" in str(f.get("caption", "")).lower()
+                    or "rúbrica" in str(f.get("caption", "")).lower()
+                    or f.get("kind") == "pagina_completa"
+                    for f in figs_pag
                 )
                 if not tiene_img_tabla and res_pag["table_extractor"] != "markitdown":
                     texto_mk = extraer_pagina_con_markitdown(
@@ -1009,20 +1040,25 @@ def extraer_documento_nivel0(
                     if texto_mk:
                         texto_md = texto_mk
                         res_pag["table_extractor"] = "markitdown"
-                    elif not figs_pag:
-                        figs_tab = _renderizar_tablas_como_imagenes(
-                            page,
-                            page_num,
-                            slug,
-                            images_dir,
-                            hashes_guardados,
-                            orden_inicial=len(figs_pag),
-                        )
-                        if figs_tab:
-                            figs_pag.extend(figs_tab)
-                            for idx_f, fig in enumerate(figs_pag, start=1):
-                                fig["id"] = f"{slug}:fig:{page_num}:{idx_f}"
-                            figuras_por_pagina[page_num] = figs_pag
+
+                if not tiene_img_tabla and (
+                    doc_kind == "rubrica"
+                    or (res_pag["table_extractor"] != "markitdown" and not figs_pag)
+                ):
+                    figs_tab = _renderizar_tablas_como_imagenes(
+                        page,
+                        page_num,
+                        slug,
+                        images_dir,
+                        hashes_guardados,
+                        orden_inicial=len(figs_pag),
+                        fallbacks_pagina=(doc_kind == "rubrica"),
+                    )
+                    if figs_tab:
+                        figs_pag.extend(figs_tab)
+                        for idx_f, fig in enumerate(figs_pag, start=1):
+                            fig["id"] = f"{slug}:fig:{page_num}:{idx_f}"
+                        figuras_por_pagina[page_num] = figs_pag
 
             if usar_mineru and (res_pag["needs_formula"] or not res_pag["legibilidad"]["entendible"]):
                 paginas_para_mineru.append(page_idx)

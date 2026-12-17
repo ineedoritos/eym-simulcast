@@ -47,15 +47,15 @@ Aparte: 8 duplicados exactos y 8 casi duplicados por texto (ignorados; ver final
 
 | slug | tipo | págs | clase | nivel | estado | notas |
 |---|---|---|---|---|---|---|
-| rubrica-lab-01 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 4 figuras |
-| rubrica-lab-02 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 3 figuras |
-| rubrica-lab-03 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 3 figuras |
-| rubrica-lab-04 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 5 figuras |
-| rubrica-lab-05 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 2 figuras |
-| rubrica-lab-06 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 5 figuras |
-| rubrica-lab-07 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 4 figuras |
-| rubrica-lab-08 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 2 figuras |
-| rubrica-lab-09 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 8 figuras |
+| rubrica-lab-01 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 7 figuras |
+| rubrica-lab-02 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 5 figuras |
+| rubrica-lab-03 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 5 figuras |
+| rubrica-lab-04 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 7 figuras |
+| rubrica-lab-05 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 4 figuras |
+| rubrica-lab-06 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 6 figuras |
+| rubrica-lab-07 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 6 figuras |
+| rubrica-lab-08 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 4 figuras |
+| rubrica-lab-09 | rubrica | 2 | digital_texto | 0 | indexado | 1 unidades, 0 ejercicios, 11 figuras |
 
 ## Presentaciones (`Presentaciones/`)
 
