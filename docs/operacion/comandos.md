@@ -67,16 +67,18 @@ gh discussion comment 12 --body "TOMO T1"
 
 Detalle: `docs/operacion/issues-y-tareas-agentes.md`.
 
-## Pipeline de corpus (Escena A) — previsto
+## Pipeline de corpus (Escena A)
 ```powershell
 # Puente provisional de solo texto (0 tokens LLM): actualiza docs/corpus/texto/
 python pipeline/modo_texto.py
 python pipeline/modo_texto.py --doc discusion-01
 python pipeline/modo_texto.py --help
 
-# Inventario y dedupe → data/catalogo.json
+# Etapa 0 (implementada): inventario y dedupe → data/catalogo.json
 python pipeline/00_inventario.py
+python pipeline/00_inventario.py --help
 
+# Etapas 2–7 (previstas)
 # Extracción por documento (nivel 0 por defecto; nivel 1 para diapositivas/escaneos)
 python pipeline/10_extraer.py --doc discusion-01
 python pipeline/10_extraer.py --solo-pendientes
