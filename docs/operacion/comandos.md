@@ -108,7 +108,6 @@ uvicorn backend.app:app --reload --port 8000
 ## Variables de entorno (nombres previstos; valores reales nunca en el repo)
 - `EYM_DB_PATH` (por defecto `data/eym.sqlite`)
 - `EYM_MEDIA_DIR` (por defecto `data/extracted`)
-- `EYM_ADMIN_PASSWORD` (solo si el panel admin usa contraseña)
 - `EYM_VISION_API_KEY` (solo si se activa el nivel 3 de visión por API)
 Ver `.env.example` cuando exista; `.env` está en `.gitignore`.
 

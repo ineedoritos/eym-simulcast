@@ -29,12 +29,12 @@
 **Dentro:**
 - Catálogo y navegación doble: por temas (unidades I–VI) y por fuente (documento/libro).
 - Vista de lección: Markdown + KaTeX, figuras ampliables (lightbox), navegación anterior/siguiente, migas de pan.
-- Ejercicios asociados a la lección con solución oculta paso a paso ("Ver solución"). Los ejercicios `sin_solucion` en la fuente se muestran marcados como *"Sin solución en la fuente"* y son editables desde `/admin`.
+- Ejercicios asociados a la lección con solución oculta paso a paso ("Ver solución"). Los ejercicios `sin_solucion` en la fuente se muestran marcados como *"Sin solución en la fuente"* y son editables directamente desde la app.
 - Buscador global (FTS5).
 - Progreso local (lecciones vistas / ejercicios resueltos) en `localStorage`.
-- Panel `/admin` (protegido con contraseña simple):
-  - Crear y editar lecciones/ejercicios en Markdown + KaTeX.
-  - Módulo `/admin/ingestar`: subir archivos (PDF, imágenes) y pegar URLs web para extraer/scrapear contenido y procesarlo con el pipeline hacia `data/eym.sqlite`.
+- Gestión directa de contenido (sin login ni panel admin; uso personal en local):
+  - Crear y editar lecciones/ejercicios en Markdown + KaTeX (`/editar/:id`).
+  - Módulo `/ingestar`: subir archivos (PDF, imágenes) y pegar URLs web para extraer/scrapear contenido y procesarlo con el pipeline hacia `data/eym.sqlite`.
 
 **Fuera del MVP:**
 - Apps móviles nativas, PWA offline, videos embebidos, foros, chat, gamificación avanzada, pagos.
@@ -44,7 +44,7 @@
 - [ ] Se puede estudiar una lección completa con fórmulas y figuras desde el navegador (móvil y escritorio).
 - [ ] Los ejercicios muestran primero el enunciado y revelan la solución paso a paso (o indican *"Sin solución en la fuente"*).
 - [ ] El buscador devuelve resultados de todos los documentos indexados.
-- [ ] Desde `/admin` se puede crear contenido manual y subir PDF/imágenes o pegar una URL para ingestar/scrapear, quedando persistido y navegable.
+- [ ] Desde la web (`/editar/:id` e `/ingestar`) se puede crear contenido manual y subir PDF/imágenes o pegar una URL para ingestar/scrapear, quedando persistido y navegable.
 
 ## No objetivos
 - Sustituir a un libro de texto o a un LMS universitario completo.

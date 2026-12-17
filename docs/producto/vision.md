@@ -23,7 +23,7 @@
 - Cada dato muestra su procedencia (documento, página, figura).
 
 ## Público
-- Principal: el estudiante autor del proyecto y compañeros de la materia, en entorno **local o red local** (sin cuentas de usuario).
+- Principal: **uso personal y local** (`localhost`) — cada estudiante ejecuta la herramienta nativamente en su propia computadora, sin cuentas ni servidor público.
 - Secundario: el agente de IA que consulta la base de conocimiento con muy pocos tokens.
 
 ## Principios
@@ -33,6 +33,6 @@
 4. Interfaz en español, mobile-first, enfocada en estudiar.
 
 ## Decisiones cerradas (`planear-web`)
-- **Acceso y hosting:** uso personal y compañeros en local o red local, sin cuentas de usuario.
-- **Edición e ingesta:** solo el autor añade, edita o ingesta/scrapea material desde `/admin` (protegido con contraseña simple).
+- **Acceso y ejecución:** programa personal que corre **nativamente en local** (`localhost`), sin cuentas, sin login y sin panel admin.
+- **Edición e ingesta:** el usuario crea, edita o ingesta/scrapea material directamente desde la interfaz.
 - **Estilo:** claro minimalista de estudio con acentos azul/pizarra y opción de modo oscuro.
