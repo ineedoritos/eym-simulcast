@@ -3,7 +3,9 @@
 > **Estado:** vigente · Última actualización: 2026-12-16
 
 ## Objetivo del plan
-Convertir el material de Electricidad y Magnetismo (material de cátedra + libros de 700–900 pp) en una base de conocimiento local, barata en tokens y trazable, y publicar una web de estudio con lecciones, fórmulas (KaTeX) y ejercicios con soluciones paso a paso.
+Convertir el material de Electricidad y Magnetismo (material de cátedra + libros de 700–900 pp + recursos web) en una base de conocimiento local, barata en tokens y trazable, y publicar una web de estudio con lecciones, fórmulas (KaTeX) y ejercicios con soluciones paso a paso.
+
+> **Criterio Lean UX (mock de contexto):** el corpus inicial (`EYM-20261216T210421Z-1-001/EYM/`) funciona como **mock / banco de pruebas** para validar el pipeline genérico. Lograr ingestar/scrapear ese mock completo es nuestra señal medible de Lean UX para confirmar que el programa puede ingestar y scrapear libros nuevos (`data/raw/libros/`) y URLs web a futuro.
 
 ## Fases
 
