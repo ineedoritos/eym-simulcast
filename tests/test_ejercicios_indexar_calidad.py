@@ -388,3 +388,74 @@ R/ a) 1.2x10^6 V/m b) 1.80x10^5 V
     assert ej2.ejercicios[0].numero == "18"
     assert ej2.ejercicios[0].solucion.estado == "parcial"
     assert "1.2x10^6" in (ej2.ejercicios[0].solucion.respuesta_final_latex or "")
+
+
+def test_ejercicios_respuestas_picture_text_espacios_idempotencia_y_no_escribe_invalido(tmp_path: Path):
+    import pytest
+    from pydantic import ValidationError
+
+    ext_dir = tmp_path / "extracted"
+    units_dir = tmp_path / "units"
+    content_dir = tmp_path / "content"
+
+    # Respuestas con <br>, picture text, números seguidos ("28) 2)") y "R /" con encabezado
+    d1 = ext_dir / "discusion-06"
+    escribir_texto(
+        d1 / "doc.md",
+        """<!-- page: 1 -->
+1. Primer problema con respuesta en columna.
+2. Segundo problema con respuesta tras número seguido.
+3. Tercer problema con respuesta en bloque de imagen.
+<!-- Start of picture text -->
+a b<br>R/ C = e0*A/(a - b)<br><!-- End of picture text -->
+4. Cuarto problema con respuesta en encabezado.
+## **R / b) 3.00 N, 6.00 W**
+
+<!-- page: 2 -->
+# **<u>RESPUESTAS DISCUSIÓN 6</u>**
+**1)** 10 N **28) 2)** 4.27x10<sup>24</sup> protones
+<!-- Start of picture text -->
+<br>24) 0.24 m<br><!-- End of picture text -->
+""",
+    )
+    escribir_json(d1 / "figures.json", [])
+    escribir_json(d1 / "state.json", {"pages": {"1": {"estado": "ok"}, "2": {"estado": "ok"}}})
+
+    seg.segmentar_documento(
+        "discusion-06",
+        doc_meta={"kind": "discusion", "title": "Discusión 6", "pages": 2},
+        extracted_dir=ext_dir,
+        units_dir=units_dir,
+        repo_root=tmp_path,
+    )
+    c1 = ej_mod.extraer_ejercicios_documento(
+        "discusion-06",
+        units_dir=units_dir,
+        content_dir=content_dir,
+        repo_root=tmp_path,
+    )
+    c2 = ej_mod.extraer_ejercicios_documento(
+        "discusion-06",
+        units_dir=units_dir,
+        content_dir=content_dir,
+        repo_root=tmp_path,
+    )
+    # Idempotencia de IDs y hashes
+    assert [e.id for e in c1.ejercicios] == [e.id for e in c2.ejercicios]
+    assert [e.hash for e in c1.ejercicios] == [e.hash for e in c2.ejercicios]
+    assert all(e.solucion.estado == "parcial" for e in c1.ejercicios)
+    assert "4.27" in (c1.ejercicios[1].solucion.respuesta_final_latex or "")
+    assert "e0*A" in (c1.ejercicios[2].solucion.respuesta_final_latex or "")
+    assert "3.00 N" in (c1.ejercicios[3].solucion.respuesta_final_latex or "")
+
+    # Manifiesto inválido -> ValidationError y NO escribe archivo .ejercicios.json
+    bad_dir = units_dir / "doc-invalido"
+    escribir_json(bad_dir / "manifest.json", {"doc": "doc-invalido", "kind": "tipo_invalido"})
+    with pytest.raises(ValidationError):
+        ej_mod.extraer_ejercicios_documento(
+            "doc-invalido",
+            units_dir=units_dir,
+            content_dir=content_dir,
+            repo_root=tmp_path,
+        )
+    assert not (content_dir / "doc-invalido.ejercicios.json").exists()
