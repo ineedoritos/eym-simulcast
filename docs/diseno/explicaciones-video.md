@@ -43,11 +43,12 @@ Cada video-lección debe seguir esta estructura:
   - Si aún no hay video renderizado, mostrar el **guion de clase estructurado** listo para grabar o convertir a video.
 - **Trazabilidad:** nunca presentar una clase generada como material oficial de la cátedra si no proviene de la fuente original.
 
-## Pipeline sugerido (futuro)
-1. Tomar el ejercicio limpio y validado (`data/content/<slug>.ejercicios.json`, con fórmulas KaTeX correctas).
+## Pipeline sugerido (ManimCE — Manim Community Edition)
+Ver el detalle técnico en [pipeline-video-manim.md](../arquitectura/pipeline-video-manim.md). En resumen:
+1. Tomar el ejercicio limpio y validado (`data/content/<slug>.ejercicios.json`, con fórmulas KaTeX/LaTeX correctas).
 2. Generar el `guion_md` con estructura de 6 etapas (apoyado por IA y revisión humana).
-3. Renderizar recursos visuales (diagramas, ecuaciones animadas tipo **Manim** o diapositivas HTML/KaTeX).
-4. Generar voz (TTS local o externo) y ensamblar video corto (3–8 minutos por problema).
+3. Generar una escena Python de **ManimCE** (`Scene`) con gráficas, geometría, fórmulas LaTeX y transiciones limpias.
+4. Renderizar el video en local (con TTS opcional sincronizado por escena) hacia `data/videos/` (fuera de Git).
 5. Enlazar el video/guion al ejercicio y exponerlo en `backend/`.
 
 ## Criterios de aceptación (para cuando se implemente)
