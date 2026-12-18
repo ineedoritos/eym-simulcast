@@ -65,3 +65,29 @@ def test_evaluar_frames_vlm_sin_api_key(tmp_path: Path) -> None:
     rep = mod_qa.evaluar_frames_vlm(tmp_path, api_key="")
     assert rep["ok"] is False
     assert "LLM_API_KEY" in rep["error"]
+
+
+def test_evaluar_regla_parada_iteraciones() -> None:
+    # Todas >= 8.5 y aprobadas -> aprobar de inmediato
+    ok_todas = [{"etapa": i, "estado": "aprobar", "puntaje": 9} for i in range(1, 7)]
+    assert mod_qa.evaluar_regla_parada(ok_todas, iteracion=1)["accion"] == "aprobar"
+
+    # En iteración 1 con fallos -> iterar
+    con_fallo = [
+        {"etapa": 1, "estado": "aprobar", "puntaje": 9},
+        {"etapa": 2, "estado": "corregir", "puntaje": 6},
+    ]
+    assert mod_qa.evaluar_regla_parada(con_fallo, iteracion=1)["accion"] == "iterar"
+
+    # En iteración 2 con < 8.5 y < 85% -> permite 3.ª iteración
+    assert mod_qa.evaluar_regla_parada(con_fallo, iteracion=2)["accion"] == "iterar"
+
+    # En iteración 2 con todas >= 8.5 -> detiene y aprueba (ahorra 3.ª iteración)
+    altas_con_detalle = [
+        {"etapa": 1, "estado": "aprobar", "puntaje": 9},
+        {"etapa": 2, "estado": "corregir", "puntaje": 9},
+    ]
+    assert mod_qa.evaluar_regla_parada(altas_con_detalle, iteracion=2)["accion"] == "aprobar"
+
+    # En iteración 3 con fallos -> siempre detiene y escala a revisión humana
+    assert mod_qa.evaluar_regla_parada(con_fallo, iteracion=3)["accion"] == "revision_humana"

@@ -52,6 +52,11 @@ DEFAULT_MODEL = _mod_eval.DEFAULT_MODEL
 cargar_dotenv = _mod_eval.cargar_dotenv
 extraer_json_texto = _mod_eval.extraer_json_texto
 
+UMBRAL_PUNTAJE_ALTO = 8.5
+UMBRAL_APROBACION_PCT = 85.0
+MAX_ITER_BASE = 2
+MAX_ITER_TOTAL = 3
+
 SYSTEM_PROMPT = (
     "Eres un revisor pedagógico y de diseño visual estricto de clases en video "
     "de Electricidad y Magnetismo (nivel universitario tipo MIT/3Blue1Brown). "
@@ -79,6 +84,88 @@ class VeredictoEtapa(BaseModel):
     puntaje: int = Field(ge=1, le=10)
     problemas: list[str] = Field(default_factory=list, max_length=10)
     correcciones: list[str] = Field(default_factory=list, max_length=10)
+
+
+def evaluar_regla_parada(
+    veredictos: list[dict[str, Any]],
+    *,
+    iteracion: int,
+    umbral_puntaje: float = UMBRAL_PUNTAJE_ALTO,
+    umbral_pct: float = UMBRAL_APROBACION_PCT,
+    max_iter_base: int = MAX_ITER_BASE,
+    max_iter_total: int = MAX_ITER_TOTAL,
+) -> dict[str, Any]:
+    """Decide si aprobar, volver a iterar o escalar a revisión humana.
+
+    Regla acordada:
+    - Si todas las etapas están >= ``umbral_puntaje`` (8.5) O el porcentaje de
+      etapas aprobadas es >= ``umbral_pct`` (85 %) sin bloqueantes, basta con
+      ``max_iter_base`` (2) iteraciones y se aprueba.
+    - Si no se alcanza ese umbral tras la iteración 2, se permite hasta
+      ``max_iter_total`` (3) iteraciones en total.
+    - En la iteración ``max_iter_total`` (3) siempre se detiene el bucle: si
+      no cumple el umbral, queda en ``revision_humana``.
+    """
+    if not veredictos:
+        return {
+            "accion": "revision_humana",
+            "promedio": 0.0,
+            "porcentaje_aprobado": 0.0,
+            "todas_sobre_umbral": False,
+            "motivo": "Sin veredictos para evaluar.",
+        }
+
+    total = len(veredictos)
+    aprobadas = sum(1 for v in veredictos if v.get("estado") == "aprobar")
+    puntajes = [float(v.get("puntaje", 0)) for v in veredictos]
+    promedio = round(sum(puntajes) / total, 2)
+    pct_aprobado = round((aprobadas * 100.0) / total, 1)
+    todas_sobre = all(p >= umbral_puntaje for p in puntajes)
+    sin_rechazos = aprobadas == total
+
+    if sin_rechazos and (todas_sobre or promedio >= umbral_puntaje):
+        return {
+            "accion": "aprobar",
+            "promedio": promedio,
+            "porcentaje_aprobado": pct_aprobado,
+            "todas_sobre_umbral": todas_sobre,
+            "motivo": f"Aprobado: {aprobadas}/{total} ({pct_aprobado}%), promedio {promedio}/10.",
+        }
+
+    if iteracion >= max_iter_base and (todas_sobre or pct_aprobado >= umbral_pct):
+        return {
+            "accion": "aprobar",
+            "promedio": promedio,
+            "porcentaje_aprobado": pct_aprobado,
+            "todas_sobre_umbral": todas_sobre,
+            "motivo": (
+                f"Cierre tras iteración {iteracion}: cumple umbral "
+                f"({pct_aprobado}% aprobado, promedio {promedio}/10)."
+            ),
+        }
+
+    if iteracion >= max_iter_total:
+        return {
+            "accion": "revision_humana",
+            "promedio": promedio,
+            "porcentaje_aprobado": pct_aprobado,
+            "todas_sobre_umbral": todas_sobre,
+            "motivo": (
+                f"Límite máximo de {max_iter_total} iteraciones alcanzado "
+                f"({aprobadas}/{total} aprobadas, promedio {promedio}/10)."
+            ),
+        }
+
+    return {
+        "accion": "iterar",
+        "promedio": promedio,
+        "porcentaje_aprobado": pct_aprobado,
+        "todas_sobre_umbral": todas_sobre,
+        "motivo": (
+            f"Iteración {iteracion}/{max_iter_total}: "
+            f"{aprobadas}/{total} aprobadas ({pct_aprobado}%), promedio {promedio}/10."
+        ),
+    }
 
 
 def calcular_timestamps_etapas(
@@ -253,6 +340,7 @@ def evaluar_frames_vlm(
     base_url: str | None = None,
     api_key: str | None = None,
     model: str | None = None,
+    iteracion: int = 1,
     dry_run: bool = False,
     caller: Callable[..., str] | None = None,
 ) -> dict[str, Any]:
@@ -303,10 +391,13 @@ def evaluar_frames_vlm(
         veredictos.append(veredicto.model_dump())
 
     aprobadas = all(v["estado"] == "aprobar" for v in veredictos)
+    decision = evaluar_regla_parada(veredictos, iteracion=iteracion)
     return {
-        "ok": aprobadas,
+        "ok": aprobadas or decision["accion"] == "aprobar",
         "aprobadas": sum(1 for v in veredictos if v["estado"] == "aprobar"),
         "total": len(veredictos),
+        "iteracion": iteracion,
+        "decision": decision,
         "veredictos": veredictos,
     }
 
@@ -329,6 +420,7 @@ def _cmd_evaluar(args: argparse.Namespace) -> int:
         Path(args.frames_dir),
         narracion_path=Path(args.narracion) if args.narracion else None,
         model=args.model,
+        iteracion=args.iteracion,
         dry_run=args.dry_run,
     )
     if args.json_out:
@@ -346,6 +438,9 @@ def _cmd_evaluar(args: argparse.Namespace) -> int:
             print(f"   ! {pr}")
         for cor in v["correcciones"]:
             print(f"   -> {cor}")
+    dec = rep.get("decision") or {}
+    if dec:
+        print(f"Decisión ({dec['accion']}): {dec['motivo']}")
     return 0 if rep["ok"] else 1
 
 
@@ -366,6 +461,7 @@ def construir_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--frames-dir", required=True)
     p_ev.add_argument("--narracion", default=None)
     p_ev.add_argument("--model", default=None)
+    p_ev.add_argument("--iteracion", type=int, default=1, help="Número de iteración actual (1–3).")
     p_ev.add_argument("--dry-run", action="store_true")
     p_ev.add_argument("--json-out", default=None)
     p_ev.set_defaults(func=_cmd_evaluar)

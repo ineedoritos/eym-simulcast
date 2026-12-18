@@ -53,3 +53,7 @@ Para no mezclar dependencias pesadas con el entorno base del pipeline/web:
 2. **Duración objetivo:** 3–8 minutos por problema, dividido en escenas cortas por etapa pedagógica.
 3. **Voz opcional (TTS):** puede añadirse en una etapa posterior; el video debe ser entendible incluso en silencio gracias a títulos, colores consistentes y ecuaciones bien espaciadas.
 4. **Control de disco:** vigilar el espacio libre antes de instalar LaTeX/Manim y limpiar cachés parciales de `media/` tras renderizar.
+5. **Regla de parada del gate visual (`65_revisar_video_llm.py` / subagente):**
+   - **Máximo 2 iteraciones** cuando el promedio sea `>= 8.5` (o todas las etapas `>= 8.5`, sin errores críticos) y el porcentaje aprobado sea `>= 85 %` (en 6 etapas equivale a `6/6`).
+   - **Máximo 3 iteraciones en total** si tras la iteración 2 aún queda alguna etapa `< 8.5` o algún bloqueante (glifo roto, error físico/dimensional o recorte).
+   - Al llegar a la iteración 3 se detiene siempre para controlar tokens: si persisten observaciones, se marca el video para revisión humana en lugar de seguir iterando.
