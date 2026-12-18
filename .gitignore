@@ -9,6 +9,8 @@ data/
 .venv/
 .venv-nivel1/
 .venv-mineru/
+.venv-manim/
+media/
 .pytest_cache/
 __pycache__/
 *.pyc

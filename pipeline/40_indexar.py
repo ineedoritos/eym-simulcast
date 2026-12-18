@@ -136,6 +136,18 @@ CREATE TABLE IF NOT EXISTS solutions (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS video_explanations (
+    exercise_id TEXT PRIMARY KEY REFERENCES exercises(id) ON DELETE CASCADE,
+    estado TEXT NOT NULL DEFAULT 'pendiente',
+    titulo TEXT NOT NULL,
+    duracion_seg INTEGER,
+    guion_md TEXT NOT NULL DEFAULT '',
+    url_video TEXT,
+    ruta_local TEXT,
+    origen TEXT NOT NULL DEFAULT 'ia_asistida',
+    updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS ingest_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_type TEXT NOT NULL DEFAULT 'index',
@@ -616,6 +628,41 @@ def indexar_documento(
                     ahora,
                 ),
             )
+            if ej.video_explicacion is not None:
+                vid = ej.video_explicacion
+                conn.execute(
+                    """
+                    INSERT INTO video_explanations (
+                        exercise_id, estado, titulo, duracion_seg,
+                        guion_md, url_video, ruta_local, origen, updated_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(exercise_id) DO UPDATE SET
+                        estado = excluded.estado,
+                        titulo = excluded.titulo,
+                        duracion_seg = excluded.duracion_seg,
+                        guion_md = excluded.guion_md,
+                        url_video = excluded.url_video,
+                        ruta_local = excluded.ruta_local,
+                        origen = excluded.origen,
+                        updated_at = excluded.updated_at
+                    """,
+                    (
+                        ej.id,
+                        vid.estado,
+                        vid.titulo,
+                        vid.duracion_seg,
+                        vid.guion_md,
+                        vid.url_video,
+                        vid.ruta_local,
+                        vid.origen,
+                        ahora,
+                    ),
+                )
+            else:
+                conn.execute(
+                    "DELETE FROM video_explanations WHERE exercise_id = ?", (ej.id,)
+                )
             sincronizar_fts_ejercicio(conn, ej.id)
 
         # 5. Registrar corrida

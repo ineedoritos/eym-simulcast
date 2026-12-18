@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.comun import DB_PATH, EXTRACTED_DIR, sha256_texto, slugify
-from pipeline.esquemas import Solucion
+from pipeline.esquemas import Solucion, VideoExplicacion
 
 # Cargar helpers compartidos de pipeline/40_indexar.py sin duplicar esquema
 _INDEXAR_PATH = Path(__file__).resolve().parent.parent / "pipeline" / "40_indexar.py"
@@ -292,7 +292,33 @@ def obtener_documento(conn: sqlite3.Connection, slug: str) -> dict[str, Any] | N
     }
 
 
+def _normalizar_video_url(url_video: str | None, ruta_local: str | None) -> str | None:
+    """Devuelve la URL utilizable por el reproductor web."""
+    if url_video:
+        return url_video
+    if ruta_local:
+        norm = ruta_local.replace("\\", "/").lstrip("/")
+        if norm.startswith("data/videos/"):
+            return "/media/videos/" + norm[len("data/videos/") :]
+        if norm.startswith("videos/"):
+            return "/media/videos/" + norm[len("videos/") :]
+    return None
+
+
 def _row_a_ejercicio(r: sqlite3.Row) -> dict[str, Any]:
+    keys = r.keys()
+    video: dict[str, Any] | None = None
+    if "v_estado" in keys and r["v_estado"] is not None:
+        video = {
+            "estado": r["v_estado"],
+            "titulo": r["v_titulo"],
+            "duracion_seg": r["v_duracion_seg"],
+            "guion_md": r["v_guion_md"] or "",
+            "url_video": r["v_url_video"],
+            "ruta_local": r["v_ruta_local"],
+            "origen": r["v_origen"] or "ia_asistida",
+            "play_url": _normalizar_video_url(r["v_url_video"], r["v_ruta_local"]),
+        }
     return {
         "id": r["id"],
         "doc": r["doc"],
@@ -313,8 +339,33 @@ def _row_a_ejercicio(r: sqlite3.Row) -> dict[str, Any]:
             "respuesta_final_latex": r["respuesta_final_latex"],
             "pasos": _parse_json_list(r["pasos_json"]),
         },
+        "video_explicacion": video,
         "metodo": r["metodo"],
     }
+
+
+_SQL_EJERCICIO_SELECT = """
+    SELECT e.*,
+           s.estado AS s_estado, s.respuesta_final_latex, s.pasos_json,
+           v.estado AS v_estado, v.titulo AS v_titulo,
+           v.duracion_seg AS v_duracion_seg, v.guion_md AS v_guion_md,
+           v.url_video AS v_url_video, v.ruta_local AS v_ruta_local,
+           v.origen AS v_origen
+    FROM exercises e
+    LEFT JOIN solutions s ON s.exercise_id = e.id
+    LEFT JOIN video_explanations v ON v.exercise_id = e.id
+"""
+
+
+def obtener_ejercicio_detalle(
+    conn: sqlite3.Connection, exercise_id: str
+) -> dict[str, Any] | None:
+    row = conn.execute(
+        f"{_SQL_EJERCICIO_SELECT} WHERE e.id = ?", (exercise_id,)
+    ).fetchone()
+    if row is None:
+        return None
+    return _row_a_ejercicio(row)
 
 
 def obtener_unidad_detalle(conn: sqlite3.Connection, unit_id: str) -> dict[str, Any] | None:
@@ -348,13 +399,7 @@ def obtener_unidad_detalle(conn: sqlite3.Connection, unit_id: str) -> dict[str, 
         figuras = [dict(f) for f in fig_rows]
 
     ej_rows = conn.execute(
-        """
-        SELECT e.*, s.estado AS s_estado, s.respuesta_final_latex, s.pasos_json
-        FROM exercises e
-        LEFT JOIN solutions s ON s.exercise_id = e.id
-        WHERE e.unit_id = ?
-        ORDER BY e.id ASC
-        """,
+        f"{_SQL_EJERCICIO_SELECT} WHERE e.unit_id = ? ORDER BY e.id ASC",
         (unit_id,),
     ).fetchall()
 
@@ -477,9 +522,7 @@ def listar_ejercicios(
 
     rows = conn.execute(
         f"""
-        SELECT e.*, s.estado AS s_estado, s.respuesta_final_latex, s.pasos_json
-        FROM exercises e
-        LEFT JOIN solutions s ON s.exercise_id = e.id
+        {_SQL_EJERCICIO_SELECT}
         {where}
         ORDER BY e.doc, e.id
         LIMIT ? OFFSET ?
@@ -652,6 +695,7 @@ def crear_o_actualizar_ejercicio(
     temas: list[str] | None = None,
     dificultad: str | None = None,
     source_page: int = 1,
+    video_explicacion: VideoExplicacion | None = None,
 ) -> dict[str, Any]:
     """Crea o actualiza un ejercicio validado en SQLite + FTS5."""
     unit_row = conn.execute(
@@ -733,19 +777,96 @@ def crear_o_actualizar_ejercicio(
                 ahora,
             ),
         )
+        if video_explicacion is not None:
+            conn.execute(
+                """
+                INSERT INTO video_explanations (
+                    exercise_id, estado, titulo, duracion_seg,
+                    guion_md, url_video, ruta_local, origen, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(exercise_id) DO UPDATE SET
+                    estado = excluded.estado,
+                    titulo = excluded.titulo,
+                    duracion_seg = excluded.duracion_seg,
+                    guion_md = excluded.guion_md,
+                    url_video = excluded.url_video,
+                    ruta_local = excluded.ruta_local,
+                    origen = excluded.origen,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    eid,
+                    video_explicacion.estado,
+                    video_explicacion.titulo,
+                    video_explicacion.duracion_seg,
+                    video_explicacion.guion_md,
+                    video_explicacion.url_video,
+                    video_explicacion.ruta_local,
+                    video_explicacion.origen,
+                    ahora,
+                ),
+            )
         sincronizar_fts_ejercicio(conn, eid)
 
-    row = conn.execute(
-        """
-        SELECT e.*, s.estado AS s_estado, s.respuesta_final_latex, s.pasos_json
-        FROM exercises e
-        LEFT JOIN solutions s ON s.exercise_id = e.id
-        WHERE e.id = ?
-        """,
-        (eid,),
+    detalle = obtener_ejercicio_detalle(conn, eid)
+    assert detalle is not None
+    return detalle
+
+
+def guardar_video_explicacion(
+    conn: sqlite3.Connection,
+    exercise_id: str,
+    video: VideoExplicacion,
+) -> dict[str, Any]:
+    """Crea o actualiza la clase en video asociada a un ejercicio existente."""
+    existe = conn.execute(
+        "SELECT 1 FROM exercises WHERE id = ?", (exercise_id,)
     ).fetchone()
-    assert row is not None
-    return _row_a_ejercicio(row)
+    if existe is None:
+        raise ValueError(f"El ejercicio no existe: {exercise_id}")
+    ahora = datetime.now(timezone.utc).isoformat()
+    with conn:
+        conn.execute(
+            """
+            INSERT INTO video_explanations (
+                exercise_id, estado, titulo, duracion_seg,
+                guion_md, url_video, ruta_local, origen, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(exercise_id) DO UPDATE SET
+                estado = excluded.estado,
+                titulo = excluded.titulo,
+                duracion_seg = excluded.duracion_seg,
+                guion_md = excluded.guion_md,
+                url_video = excluded.url_video,
+                ruta_local = excluded.ruta_local,
+                origen = excluded.origen,
+                updated_at = excluded.updated_at
+            """,
+            (
+                exercise_id,
+                video.estado,
+                video.titulo,
+                video.duracion_seg,
+                video.guion_md,
+                video.url_video,
+                video.ruta_local,
+                video.origen,
+                ahora,
+            ),
+        )
+    detalle = obtener_ejercicio_detalle(conn, exercise_id)
+    assert detalle is not None
+    return detalle["video_explicacion"]
+
+
+def eliminar_video_explicacion(conn: sqlite3.Connection, exercise_id: str) -> bool:
+    with conn:
+        cur = conn.execute(
+            "DELETE FROM video_explanations WHERE exercise_id = ?", (exercise_id,)
+        )
+        return cur.rowcount > 0
 
 
 def eliminar_ejercicio(conn: sqlite3.Connection, exercise_id: str) -> bool:

@@ -1,6 +1,6 @@
 # Arquitectura de generación de video con ManimCE
 
-> **Estado:** propuesta · Última actualización: 2026-12-18 · Complementa [explicaciones-video.md](../diseno/explicaciones-video.md).
+> **Estado:** estructura, plantillas, CLI y escena piloto implementados; instalación de `.venv-manim`/LaTeX/`ffmpeg` pendiente de aprobación y espacio en disco · Última actualización: 2026-12-18 · Complementa [explicaciones-video.md](../diseno/explicaciones-video.md).
 
 ## Motor elegido
 **ManimCE (Manim Community Edition)** — gratuito y de código abierto.
@@ -29,18 +29,20 @@ render local (data/videos/<slug>/<id>.mp4, fuera de Git)
 vista web (/media/videos/...) + fallback al guion_md
 ```
 
-## Estructura de directorios propuesta
-- `videos/escenas/` → scripts Python de escenas ManimCE (sí se pueden versionar en Git).
-- `videos/plantillas/` → componentes reutilizables de EYM (flechas de campo, cargas, ejes, bloques de pasos y tarjeta de verificación).
-- `data/videos/` → `.mp4` renderizados, cachés y audios TTS (**no se suben a Git**; cubierto por `data/` en `.gitignore`).
+## Estructura de directorios implementada
+- `videos/guiones/` → guiones pedagógicos en Markdown de 6 etapas (versionables en Git). Piloto: `videos/guiones/discusion-01/problema-01-ej-01.md`.
+- `videos/escenas/` → scripts Python de escenas ManimCE (versionables en Git). Piloto: `videos/escenas/discusion-01/problema_01_ej_01.py`.
+- `videos/plantillas/componentes_eym.py` → componentes reutilizables de EYM (flechas de campo, cargas, ejes, bloques de pasos, encabezados de etapa y tarjeta de verificación). Importable sin `manim` instalado.
+- `pipeline/60_videos.py` → CLI (`estado-entorno`, `verificar`, `adjuntar-guion`, `generar-escena`, `render`).
+- `data/videos/` → `.mp4` renderizados, cachés y audios TTS (**no se suben a Git**; cubierto por `data/` en `.gitignore`). Servidos de forma segura en `/media/videos/{slug}/{archivo}`.
 
 ## Entorno y dependencias (pendiente de instalar)
 Para no mezclar dependencias pesadas con el entorno base del pipeline/web:
-- Entorno virtual separado: `.venv-manim/`
-- Paquete principal: `manim` (Community Edition)
+- Entorno virtual separado: `.venv-manim/` (**pendiente**)
+- Paquete principal: `manim` (Community Edition, **pendiente**)
 - Requisitos del sistema para render completo:
-  - `ffmpeg` (ensamblado de video/audio)
-  - Distribución LaTeX liviana (ej. MiKTeX o TeX Live) para `MathTex`
+  - `ffmpeg` (ensamblado de video/audio, **pendiente**)
+  - Distribución LaTeX liviana (ej. MiKTeX o TeX Live) para `MathTex` — **MiKTeX detectado en el equipo actual** (`python pipeline/60_videos.py estado-entorno`)
 - **Resolución recomendada:**
   - Borrador rápido: `-ql` (480p, 15 fps) para revisar sincronía y fórmulas.
   - Entrega final: `-qh` (1080p, 60 fps) o `-qm` (720p, 30 fps) para ahorrar espacio en disco.

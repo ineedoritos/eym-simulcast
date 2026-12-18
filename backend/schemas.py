@@ -10,6 +10,7 @@ from pipeline.esquemas import (
     KindDocumento,
     PasoSolucion,
     Solucion,
+    VideoExplicacion,
     validar_formulas_latex,
 )
 
@@ -44,6 +45,7 @@ class EjercicioPayload(BaseModel):
     dificultad: DificultadEjercicio | None = None
     source_page: int = Field(default=1, ge=0)
     solucion: Solucion
+    video_explicacion: VideoExplicacion | None = None
 
     @field_validator("enunciado_md")
     @classmethod
@@ -51,6 +53,20 @@ class EjercicioPayload(BaseModel):
         errores = validar_formulas_latex(valor)
         if errores:
             raise ValueError("Error en fórmulas del enunciado: " + "; ".join(errores))
+        return valor
+
+
+class VideoExplicacionPayload(VideoExplicacion):
+    """Payload de creación/actualización de la clase en video de un ejercicio."""
+
+    @field_validator("guion_md")
+    @classmethod
+    def _validar_formulas_guion(cls, valor: str) -> str:
+        if not valor:
+            return valor
+        errores = validar_formulas_latex(valor)
+        if errores:
+            raise ValueError("Error en fórmulas del guion: " + "; ".join(errores))
         return valor
 
 

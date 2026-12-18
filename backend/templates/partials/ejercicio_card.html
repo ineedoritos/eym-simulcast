@@ -28,14 +28,15 @@
     {{ ej.enunciado_md | md_latex | safe }}
   </div>
 
-  {% if ej.solucion.estado == 'sin_solucion' %}
-    <div style="margin-top:0.85rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+  {% set sol_dom_id = 'sol-' ~ (ej.id | replace(':', '-') | replace('#', '-') | replace('/', '-')) %}
+  {% set vid = ej.video_explicacion %}
+  {% set vid_dom_id = 'vid-' ~ (ej.id | replace(':', '-') | replace('#', '-') | replace('/', '-')) %}
+
+  <div style="margin-top:0.85rem;display:flex;gap:0.55rem;align-items:center;flex-wrap:wrap;">
+    {% if ej.solucion.estado == 'sin_solucion' %}
       <span class="muted">Sin solución en la fuente.</span>
       <a class="btn btn-sm" href="/editar/{{ ej.unit_id }}">Completar solución</a>
-    </div>
-  {% else %}
-    {% set sol_dom_id = 'sol-' ~ (ej.id | replace(':', '-') | replace('#', '-') | replace('/', '-')) %}
-    <div style="margin-top:0.85rem;">
+    {% else %}
       <button
         type="button"
         class="btn btn-primary btn-sm"
@@ -43,8 +44,20 @@
         aria-expanded="false"
         onclick="window.EYM.toggleSolution(this)"
       >Ver solución</button>
-    </div>
+    {% endif %}
 
+    {% if vid %}
+      <button
+        type="button"
+        class="btn btn-sm btn-video"
+        data-video-target="{{ vid_dom_id }}"
+        aria-expanded="false"
+        onclick="window.EYM.toggleVideoLesson(this)"
+      >Ver clase de solución{% if vid.duracion_seg %} ({{ vid.duracion_seg | duracion }}){% endif %}</button>
+    {% endif %}
+  </div>
+
+  {% if ej.solucion.estado != 'sin_solucion' %}
     <div id="{{ sol_dom_id }}" class="solution-box" hidden>
       {% for paso in ej.solucion.pasos %}
         <div class="step-item">
@@ -58,13 +71,66 @@
 
       {% if ej.solucion.respuesta_final_latex %}
         <div class="final-answer">
-          {% if '\\' in ej.solucion.respuesta_final_latex or '^' in ej.solucion.respuesta_final_latex or '_' in ej.solucion.respuesta_final_latex %}
-            Respuesta final: {{ ej.solucion.respuesta_final_latex }}
-          {% else %}
-            Respuesta final: {{ ej.solucion.respuesta_final_latex }}
-          {% endif %}
+          Respuesta final: {{ ej.solucion.respuesta_final_latex }}
         </div>
       {% endif %}
     </div>
+  {% endif %}
+
+  {% if vid %}
+    <section id="{{ vid_dom_id }}" class="video-lesson-box" aria-label="Clase de solución" hidden>
+      <div class="video-meta">
+        <strong>{{ vid.titulo }}</strong>
+        <div class="video-badges">
+          {% if vid.estado == 'revisado' %}
+            <span class="badge badge-ok">Revisado</span>
+          {% elif vid.estado == 'generado' %}
+            <span class="badge badge-ok">Video generado</span>
+          {% elif vid.estado == 'guion' %}
+            <span class="badge badge-warn">Guion disponible</span>
+          {% else %}
+            <span class="badge">Pendiente</span>
+          {% endif %}
+
+          {% if vid.origen == 'docente' %}
+            <span class="badge badge-ok">Origen: docente</span>
+          {% elif vid.origen == 'curado' %}
+            <span class="badge">Origen: curado</span>
+          {% else %}
+            <span class="badge badge-warn">Origen: IA asistida</span>
+          {% endif %}
+
+          {% if vid.duracion_seg %}
+            <span class="badge">{{ vid.duracion_seg | duracion }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if vid.origen != 'docente' %}
+        <p class="video-origin-note muted">
+          Esta clase de solución no es material oficial de la cátedra ({{ vid.origen | replace('_', ' ') }}). Contrasta siempre con la respuesta corta oficial y verifica signos y unidades.
+        </p>
+      {% endif %}
+
+      {% if vid.play_url and (vid.play_url.startswith('/media/videos/') or vid.play_url.startswith('https://') or vid.play_url.startswith('http://')) %}
+        <video class="video-player" controls preload="metadata">
+          <source src="{{ vid.play_url }}">
+          Tu navegador no soporta reproducción de video HTML5.
+        </video>
+        {% if vid.guion_md %}
+          <details class="video-script-details">
+            <summary>Ver guion estructurado de la clase</summary>
+            <div class="lesson-content video-script">{{ vid.guion_md | md_latex | safe }}</div>
+          </details>
+        {% endif %}
+      {% else %}
+        <p class="muted" style="margin:0.5rem 0 0.75rem;">
+          Aún no hay un video renderizado para este ejercicio. Se muestra el guion pedagógico estructurado en 6 etapas, listo para revisión o renderizado con ManimCE.
+        </p>
+        {% if vid.guion_md %}
+          <div class="lesson-content video-script">{{ vid.guion_md | md_latex | safe }}</div>
+        {% endif %}
+      {% endif %}
+    </section>
   {% endif %}
 </article>
