@@ -30,11 +30,11 @@ vista web (/media/videos/...) + fallback al guion_md
 ```
 
 ## Estructura de directorios implementada
-- `videos/guiones/` → guiones pedagógicos en Markdown de 6 etapas (versionables en Git). Piloto: `videos/guiones/discusion-01/problema-01-ej-01.md`.
+- `videos/guiones/` → guiones pedagógicos en Markdown de 6 etapas (`*.md`) y guiones de narración TTS (`*.narracion.json`, versionables en Git). Piloto: `videos/guiones/discusion-01/problema-01-ej-01.md`.
 - `videos/escenas/` → scripts Python de escenas ManimCE (versionables en Git). Piloto: `videos/escenas/discusion-01/problema_01_ej_01.py`.
 - `videos/plantillas/componentes_eym.py` → componentes reutilizables de EYM (flechas de campo, cargas, ejes, bloques de pasos, encabezados de etapa y tarjeta de verificación). Importable sin `manim` instalado.
-- `pipeline/60_videos.py` → CLI (`estado-entorno`, `verificar`, `adjuntar-guion`, `generar-escena`, `render`).
-- `data/videos/` → `.mp4` renderizados, cachés y audios TTS (**no se suben a Git**; cubierto por `data/` en `.gitignore`). Servidos de forma segura en `/media/videos/{slug}/{archivo}`.
+- `pipeline/60_videos.py` → CLI (`estado-entorno`, `verificar`, `sintetizar-tts`, `adjuntar-guion`, `generar-escena`, `render`).
+- `data/videos/` → `.mp4` renderizados, audios TTS (`_tts/`) y cachés (**no se suben a Git**; cubierto por `data/` en `.gitignore`). Servidos de forma segura en `/media/videos/{slug}/{archivo}` (también admite `url_video` externo en CDN como Cloudflare R2).
 
 ## Entorno y dependencias (pendiente de instalar)
 Para no mezclar dependencias pesadas con el entorno base del pipeline/web:

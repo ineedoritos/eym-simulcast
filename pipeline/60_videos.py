@@ -15,6 +15,7 @@ Ejemplos:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -46,7 +47,9 @@ from pipeline.esquemas import (
 VIDEOS_REPO_DIR = REPO_ROOT / "videos"
 ESCENAS_DIR = VIDEOS_REPO_DIR / "escenas"
 VIDEOS_OUT_DIR = DATA_DIR / "videos"
+TTS_OUT_DIR = VIDEOS_OUT_DIR / "_tts"
 VENV_MANIM_DIR = REPO_ROOT / ".venv-manim"
+DEFAULT_TTS_VOICE = "es-SV-RodrigoNeural"
 MIN_FREE_GB_RENDER = 2.0
 DURACION_MIN_SEG = 180
 DURACION_MAX_SEG = 480
@@ -81,15 +84,120 @@ def inspeccionar_entorno(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     ffmpeg_path = shutil.which("ffmpeg")
     latex_path = shutil.which("latex") or shutil.which("pdflatex") or shutil.which("xelatex")
 
+    candidatos_tts = [
+        repo_root / ".venv-manim" / "Scripts" / "edge-tts.exe",
+        repo_root / ".venv-manim" / "bin" / "edge-tts",
+    ]
+    tts_venv = next((str(p) for p in candidatos_tts if p.is_file()), None)
+    tts_path = shutil.which("edge-tts")
+
     listo = bool((manim_venv or manim_path) and ffmpeg_path and latex_path)
     return {
         "free_gb": free_gb,
         "venv_manim": (repo_root / ".venv-manim").is_dir(),
         "manim_bin": manim_venv or manim_path,
+        "edge_tts_bin": tts_venv or tts_path,
         "ffmpeg_bin": ffmpeg_path,
         "latex_bin": latex_path,
         "listo_para_render": listo,
     }
+
+
+def _medir_duracion_audio(ruta_audio: Path) -> float:
+    """Obtiene la duración real en segundos de un audio usando ``ffprobe``."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return 0.0
+    proc = subprocess.run(
+        [
+            ffprobe,
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            str(ruta_audio),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return 0.0
+    try:
+        return round(float(proc.stdout.strip()), 3)
+    except ValueError:
+        return 0.0
+
+
+def sintetizar_narracion(
+    narracion_path: Path,
+    salida_dir: Path,
+    *,
+    voz_override: str | None = None,
+    velocidad_override: str | None = None,
+) -> dict[str, Any]:
+    """Sintetiza MP3 por etapa usando ``edge-tts`` y genera ``manifest.json``."""
+    info = inspeccionar_entorno()
+    tts_bin = info["edge_tts_bin"]
+    if not tts_bin:
+        raise RuntimeError(
+            "edge-tts no está instalado. Instálalo en .venv-manim con: "
+            "uv pip install --python .\\.venv-manim\\Scripts\\python.exe edge-tts"
+        )
+
+    spec = json.loads(narracion_path.read_text(encoding="utf-8"))
+    voz = voz_override or str(spec.get("voz") or DEFAULT_TTS_VOICE)
+    velocidad = velocidad_override or str(spec.get("velocidad") or "+0%")
+    etapas_spec = spec.get("etapas") or []
+    if not etapas_spec:
+        raise ValueError(f"El archivo {narracion_path} no contiene 'etapas'.")
+
+    salida_dir.mkdir(parents=True, exist_ok=True)
+    etapas_out: list[dict[str, Any]] = []
+    duracion_total = 0.0
+
+    for item in etapas_spec:
+        num = int(item["etapa"])
+        texto = str(item["texto"]).strip()
+        if not texto:
+            continue
+        nombre_mp3 = f"etapa_{num}.mp3"
+        ruta_mp3 = salida_dir / nombre_mp3
+        cmd = [
+            str(tts_bin),
+            "--voice",
+            voz,
+            f"--rate={velocidad}",
+            "--text",
+            texto,
+            "--write-media",
+            str(ruta_mp3),
+        ]
+        res = subprocess.run(cmd, check=False)
+        if res.returncode != 0:
+            raise RuntimeError(f"Falló edge-tts en etapa {num} (código {res.returncode}).")
+        dur = _medir_duracion_audio(ruta_mp3)
+        duracion_total += dur
+        etapas_out.append(
+            {
+                "etapa": num,
+                "archivo": nombre_mp3,
+                "duracion_seg": dur,
+                "chars": len(texto),
+            }
+        )
+
+    manifest = {
+        "exercise_id": spec.get("exercise_id", ""),
+        "voz": voz,
+        "velocidad": velocidad,
+        "duracion_total_seg": round(duracion_total, 2),
+        "etapas": etapas_out,
+    }
+    escribir_json(salida_dir / "manifest.json", manifest)
+    return manifest
 
 
 def verificar_guion_texto(
@@ -250,6 +358,7 @@ def _cmd_estado_entorno(_args: argparse.Namespace) -> int:
     print(f"Espacio libre en disco: {info['free_gb']} GB")
     print(f".venv-manim: {'OK' if info['venv_manim'] else 'no instalado'}")
     print(f"manim:       {info['manim_bin'] or 'no encontrado'}")
+    print(f"edge-tts:    {info['edge_tts_bin'] or 'no encontrado'}")
     print(f"ffmpeg:      {info['ffmpeg_bin'] or 'no encontrado'}")
     print(f"LaTeX:       {info['latex_bin'] or 'no encontrado'}")
     print(f"Listo para render local: {'SÍ' if info['listo_para_render'] else 'NO'}")
@@ -329,6 +438,20 @@ def _cmd_generar_escena(args: argparse.Namespace) -> int:
     codigo = construir_codigo_escena(ej.id, titulo, guion_md, duracion_seg=dur)
     destino.write_text(codigo, encoding="utf-8")
     print(f"Escena ManimCE generada en {destino}")
+    return 0
+
+
+def _cmd_sintetizar_tts(args: argparse.Namespace) -> int:
+    manifest = sintetizar_narracion(
+        Path(args.narracion),
+        Path(args.salida_dir),
+        voz_override=args.voz,
+        velocidad_override=args.velocidad,
+    )
+    print(
+        f"TTS listo ({manifest['voz']}, {len(manifest['etapas'])} etapas, "
+        f"{manifest['duracion_total_seg']}s) -> {args.salida_dir}"
+    )
     return 0
 
 
@@ -413,6 +536,16 @@ def construir_parser() -> argparse.ArgumentParser:
     p_gen.add_argument("--salida", default=None, help="Ruta de salida opcional.")
     p_gen.add_argument("--content-dir", type=Path, default=CONTENT_DIR)
     p_gen.set_defaults(func=_cmd_generar_escena)
+
+    p_tts = sub.add_parser(
+        "sintetizar-tts",
+        help="Genera audios MP3 por etapa con edge-tts y su manifest.json.",
+    )
+    p_tts.add_argument("--narracion", required=True, help="Archivo JSON con texto por etapa.")
+    p_tts.add_argument("--salida-dir", required=True, help="Carpeta destino en data/videos/_tts/...")
+    p_tts.add_argument("--voz", default=None, help=f"Voz neural (default: {DEFAULT_TTS_VOICE}).")
+    p_tts.add_argument("--velocidad", default=None, help="Ajuste de velocidad (ej. +0%, -5%).")
+    p_tts.set_defaults(func=_cmd_sintetizar_tts)
 
     p_ren = sub.add_parser("render", help="Renderiza una escena ManimCE si el entorno está listo.")
     p_ren.add_argument("--escena", required=True)

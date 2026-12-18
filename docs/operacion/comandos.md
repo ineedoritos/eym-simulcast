@@ -124,7 +124,9 @@ python pipeline/50_calidad.py
 # Clases en video y escenas ManimCE (guiones, verificación, esqueletos y render)
 python pipeline/60_videos.py estado-entorno
 python pipeline/60_videos.py verificar --guion videos/guiones/discusion-01/problema-01-ej-01.md --duracion 270
-python pipeline/60_videos.py adjuntar-guion --doc discusion-01 --exercise-id discusion-01::problema-01#ej-01 --guion videos/guiones/discusion-01/problema-01-ej-01.md --titulo "Cuantización de la carga en una moneda de cobre" --duracion 270 --indexar-bd
+# Voz TTS opcional sincronizada por etapa (requiere edge-tts en .venv-manim)
+python pipeline/60_videos.py sintetizar-tts --narracion videos/guiones/discusion-01/problema-01-ej-01.narracion.json --salida-dir data/videos/_tts/discusion-01/problema_01_ej_01
+python pipeline/60_videos.py adjuntar-guion --doc discusion-01 --exercise-id discusion-01::problema-01#ej-01 --guion videos/guiones/discusion-01/problema-01-ej-01.md --titulo "Cuantización de la carga en una moneda de cobre" --duracion 220 --indexar-bd
 python pipeline/60_videos.py generar-escena --doc discusion-01 --exercise-id discusion-01::problema-01#ej-01
 # Render local (requiere .venv-manim + ffmpeg + LaTeX; verificar espacio libre antes):
 python pipeline/60_videos.py render --escena videos/escenas/discusion-01/problema_01_ej_01.py --clase ClaseCuantizacionCarga --calidad l

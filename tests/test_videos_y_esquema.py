@@ -322,3 +322,9 @@ def test_cli_videos_estado_y_verificar_piloto() -> None:
     assert rc_env == 0
     rc_ver = mod_videos.main(["verificar", "--guion", str(GUION_PILOTO), "--duracion", "270"])
     assert rc_ver == 0
+
+    narr_path = GUION_PILOTO.with_name("problema-01-ej-01.narracion.json")
+    narr = json.loads(narr_path.read_text(encoding="utf-8"))
+    assert narr["voz"] == "es-SV-RodrigoNeural"
+    assert [e["etapa"] for e in narr["etapas"]] == [1, 2, 3, 4, 5, 6]
+    assert all(e["texto"].strip() for e in narr["etapas"])
