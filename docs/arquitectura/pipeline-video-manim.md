@@ -34,6 +34,7 @@ vista web (/media/videos/...) + fallback al guion_md
 - `videos/escenas/` → scripts Python de escenas ManimCE (versionables en Git). Piloto: `videos/escenas/discusion-01/problema_01_ej_01.py`.
 - `videos/plantillas/componentes_eym.py` → componentes reutilizables de EYM (flechas de campo, cargas, ejes, bloques de pasos, encabezados de etapa y tarjeta de verificación). Importable sin `manim` instalado.
 - `pipeline/60_videos.py` → CLI (`estado-entorno`, `verificar`, `sintetizar-tts`, `adjuntar-guion`, `generar-escena`, `render`).
+- `pipeline/65_revisar_video_llm.py` → gate de revisión visual por etapa (`extraer` 1 PNG por etapa en `data/videos/_qa/` para subagente revisor o `evaluar` con VLM vía `.env`).
 - `data/videos/` → `.mp4` renderizados, audios TTS (`_tts/`) y cachés (**no se suben a Git**; cubierto por `data/` en `.gitignore`). Servidos de forma segura en `/media/videos/{slug}/{archivo}` (también admite `url_video` externo en CDN como Cloudflare R2).
 
 ## Entorno y dependencias (pendiente de instalar)

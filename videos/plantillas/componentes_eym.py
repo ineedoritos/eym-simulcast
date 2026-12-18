@@ -11,17 +11,17 @@ from typing import Any
 
 PALETA_EYM: dict[str, str] = {
     "fondo": "#0B1120",
-    "texto": "#F1F5F9",
-    "texto_suave": "#94A3B8",
-    "acento": "#60A5FA",
-    "carga_pos": "#EF4444",
+    "texto": "#F8FAFC",
+    "texto_suave": "#CBD5E1",
+    "acento": "#7DD3FC",
+    "carga_pos": "#FF6B6B",
     "carga_neg": "#38BDF8",
-    "campo_e": "#FBBF24",
+    "campo_e": "#FCD34D",
     "campo_b": "#34D399",
-    "verificacion": "#10B981",
-    "alerta": "#F59E0B",
-    "borde": "#334155",
-    "superficie": "#111827",
+    "verificacion": "#34D399",
+    "alerta": "#FBBF24",
+    "borde": "#475569",
+    "superficie": "#111C33",
 }
 
 

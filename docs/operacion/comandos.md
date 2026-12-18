@@ -130,6 +130,9 @@ python pipeline/60_videos.py adjuntar-guion --doc discusion-01 --exercise-id dis
 python pipeline/60_videos.py generar-escena --doc discusion-01 --exercise-id discusion-01::problema-01#ej-01
 # Render local (requiere .venv-manim + ffmpeg + LaTeX; verificar espacio libre antes):
 python pipeline/60_videos.py render --escena videos/escenas/discusion-01/problema_01_ej_01.py --clase ClaseCuantizacionCarga --calidad l
+# Gate de revisión visual (extraer PNG por etapa para subagente o evaluar con VLM):
+python pipeline/65_revisar_video_llm.py extraer --video data/videos/discusion-01/problema_01_ej_01.mp4 --tts-manifest data/videos/_tts/discusion-01/problema_01_ej_01/manifest.json --salida-dir data/videos/_qa/discusion-01/problema_01_ej_01
+python pipeline/65_revisar_video_llm.py evaluar --frames-dir data/videos/_qa/discusion-01/problema_01_ej_01 --narracion videos/guiones/discusion-01/problema-01-ej-01.narracion.json --dry-run
 
 # Consultas del agente (bajo costo, 0 PDFs abiertos)
 python pipeline/kb.py buscar "coulomb" --limit 5
