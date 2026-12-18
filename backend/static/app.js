@@ -96,6 +96,25 @@
         btn.setAttribute("aria-expanded", "false");
       }
     },
+    toggleVideoLesson(btn) {
+      const targetId = btn.getAttribute("data-video-target");
+      const box = document.getElementById(targetId);
+      if (!box) return;
+      const hidden = box.hasAttribute("hidden");
+      if (!btn.dataset.openLabel) {
+        btn.dataset.openLabel = btn.textContent;
+      }
+      if (hidden) {
+        box.removeAttribute("hidden");
+        btn.textContent = "Ocultar clase de solución";
+        btn.setAttribute("aria-expanded", "true");
+        this.renderMath(box);
+      } else {
+        box.setAttribute("hidden", "");
+        btn.textContent = btn.dataset.openLabel;
+        btn.setAttribute("aria-expanded", "false");
+      }
+    },
     openLightbox(src, caption) {
       const lb = document.getElementById("eym-lightbox");
       const img = document.getElementById("eym-lightbox-img");

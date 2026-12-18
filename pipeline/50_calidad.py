@@ -172,6 +172,7 @@ def evaluar_documento(
     ejercicios_validos = 0
     ejercicios_invalidos = 0
     ejercicios_con_solucion = 0
+    ejercicios_con_video = 0
     if ejercicios_path.is_file():
         try:
             raw_ej = leer_json(ejercicios_path)
@@ -189,6 +190,11 @@ def evaluar_documento(
                 if ej.solucion.respuesta_final_latex:
                     for err in validar_formulas_latex(ej.solucion.respuesta_final_latex):
                         errores_formulas.append(f"{ej.id}#respuesta: {err}")
+                if ej.video_explicacion is not None:
+                    ejercicios_con_video += 1
+                    if ej.video_explicacion.guion_md:
+                        for err in validar_formulas_latex(ej.video_explicacion.guion_md):
+                            errores_formulas.append(f"{ej.id}#guion: {err}")
         except (ValidationError, Exception) as exc:
             ejercicios_invalidos += 1
             errores_graves.append(f"ejercicios.json inválido: {exc}")
@@ -226,6 +232,7 @@ def evaluar_documento(
         "ejercicios_validos": ejercicios_validos,
         "ejercicios_invalidos": ejercicios_invalidos,
         "ejercicios_con_solucion_pct": pct_solucion,
+        "ejercicios_con_video": ejercicios_con_video,
         "errores_formulas": errores_formulas,
         "advertencias": advertencias,
         "errores_graves": errores_graves,

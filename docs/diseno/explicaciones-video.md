@@ -1,6 +1,6 @@
 # Funcionalidad: Clases en video de solución por problema
 
-> **Estado:** propuesta · Última actualización: 2026-12-18
+> **Estado:** MVP implementado (esquema, BD, API, UI web con fallback a guion, piloto ManimCE); render local `.mp4` pendiente de instalar `.venv-manim`/LaTeX/`ffmpeg` · Última actualización: 2026-12-18
 
 ## Objetivo
 Incorporar **explicaciones en video** asociadas a cada ejercicio del corpus, concebidas como **clases magistrales de solución** con el estándar pedagógico de las mejores universidades del mundo (MIT, Stanford, ETH, Caltech): no solo mostrar el resultado ni sustituir valores, sino construir **intuición física, rigor matemático y criterio de verificación**.
@@ -51,11 +51,11 @@ Ver el detalle técnico en [pipeline-video-manim.md](../arquitectura/pipeline-vi
 4. Renderizar el video en local (con TTS opcional sincronizado por escena) hacia `data/videos/` (fuera de Git).
 5. Enlazar el video/guion al ejercicio y exponerlo en `backend/`.
 
-## Criterios de aceptación (para cuando se implemente)
-- [ ] El esquema de ejercicio acepta `video_explicacion` de forma opcional sin romper los ejercicios existentes.
-- [ ] Un ejercicio piloto (p. ej. `discusion-01::problema-01#ej-01`) cuenta con un `guion_md` completo siguiendo las 6 etapas pedagógicas.
-- [ ] La vista web muestra claramente el estado del video/guion y distingue su origen (`docente` / `ia_asistida`).
-- [ ] No se versionan videos pesados ni secretos dentro de Git.
+## Criterios de aceptación
+- [x] El esquema de ejercicio acepta `video_explicacion` de forma opcional sin romper los ejercicios existentes (`pipeline/esquemas.py`, tabla `video_explanations` en `pipeline/40_indexar.py`).
+- [x] Un ejercicio piloto (`discusion-01::problema-01#ej-01`) cuenta con un `guion_md` completo siguiendo las 6 etapas pedagógicas (`videos/guiones/discusion-01/problema-01-ej-01.md`) y escena ManimCE (`videos/escenas/discusion-01/problema_01_ej_01.py`).
+- [x] La vista web muestra el botón *"Ver clase de solución"*, el estado del video/guion, distingue su origen (`docente` / `ia_asistida` / `curado`) y hace fallback al guion estructurado si no hay `.mp4`.
+- [x] No se versionan videos pesados ni secretos dentro de Git (`data/videos/` ignorado vía `data/`).
 
 ## No objetivos
 - Generar videos largos de 40–60 minutos por un solo problema.

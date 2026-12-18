@@ -49,8 +49,19 @@ EstadoDocumento = Literal[
 
 KindFigura = Literal["raster", "vector", "pagina_completa"]
 EstadoSolucion = Literal["completa", "parcial", "sin_solucion"]
+EstadoVideo = Literal["pendiente", "guion", "generado", "revisado"]
+OrigenVideo = Literal["docente", "ia_asistida", "curado"]
 MetodoEjercicio = Literal["regex", "llm", "manual"]
 DificultadEjercicio = Literal["basica", "intermedia", "avanzada"]
+
+ETAPAS_GUION_VIDEO: tuple[tuple[str, str], ...] = (
+    ("1", "Lectura estratégica e intuición física"),
+    ("2", "Modelo físico y leyes aplicables"),
+    ("3", "Derivación paso a paso"),
+    ("4", "Cálculo numérico y unidades"),
+    ("5", "Verificación de nivel universitario"),
+    ("6", "Errores comunes y extensión"),
+)
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 TEMA_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -288,6 +299,82 @@ class Solucion(BaseModel):
         return self
 
 
+class VideoExplicacion(BaseModel):
+    """Metadatos, guion pedagógico y referencia de video de un ejercicio."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    estado: EstadoVideo = "pendiente"
+    titulo: str = Field(min_length=1)
+    duracion_seg: int | None = Field(default=None, ge=1)
+    guion_md: str = ""
+    url_video: str | None = None
+    ruta_local: str | None = None
+    origen: OrigenVideo = "ia_asistida"
+
+    @field_validator("url_video", "ruta_local")
+    @classmethod
+    def _normalizar_opcional(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        limpio = valor.strip()
+        return limpio or None
+
+    @model_validator(mode="after")
+    def _validar_consistencia(self) -> VideoExplicacion:
+        if self.estado == "guion" and not self.guion_md.strip():
+            raise ValueError(
+                "Una video_explicacion con estado 'guion' debe incluir guion_md no vacío"
+            )
+        if self.estado == "generado" and not (self.url_video or self.ruta_local):
+            raise ValueError(
+                "Una video_explicacion con estado 'generado' debe indicar url_video o ruta_local"
+            )
+        if self.estado == "revisado" and not (
+            self.guion_md.strip() or self.url_video or self.ruta_local
+        ):
+            raise ValueError(
+                "Una video_explicacion con estado 'revisado' debe incluir guion_md o video"
+            )
+        return self
+
+
+def verificar_etapas_guion(guion_md: str) -> list[str]:
+    """Devuelve las etapas pedagógicas (1–6) que faltan en ``guion_md``."""
+    import unicodedata
+
+    def _norm(txt: str) -> str:
+        sin_tildes = "".join(
+            c
+            for c in unicodedata.normalize("NFD", txt.lower())
+            if unicodedata.category(c) != "Mn"
+        )
+        return sin_tildes
+
+    encabezados = [
+        _norm(ln.lstrip("#").strip())
+        for ln in guion_md.splitlines()
+        if ln.lstrip().startswith("#")
+    ]
+    patrones: tuple[tuple[str, tuple[str, ...]], ...] = (
+        ("1", ("lectura", "intuicion", "estrategica")),
+        ("2", ("modelo fisico", "leyes aplicables", "leyes")),
+        ("3", ("derivacion", "paso a paso", "simbolica")),
+        ("4", ("calculo numerico", "unidades", "sustitucion")),
+        ("5", ("verificacion", "sanity", "dimensional")),
+        ("6", ("errores comunes", "extension", "trampas")),
+    )
+    faltantes: list[str] = []
+    for (num, nombre), (_, claves) in zip(ETAPAS_GUION_VIDEO, patrones):
+        encontrada = any(
+            re.match(rf"^{num}[\.\)\s:-]", h) or any(clave in h for clave in claves)
+            for h in encabezados
+        )
+        if not encontrada:
+            faltantes.append(f"{num}. {nombre}")
+    return faltantes
+
+
 class ProcedenciaEjercicio(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -310,6 +397,7 @@ class Ejercicio(BaseModel):
     dificultad: DificultadEjercicio | None = None
     source: ProcedenciaEjercicio
     solucion: Solucion
+    video_explicacion: VideoExplicacion | None = None
     metodo: MetodoEjercicio = "regex"
     hash: str = Field(min_length=1)
 

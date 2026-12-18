@@ -121,6 +121,19 @@ python pipeline/40_indexar.py --doc discusion-01 --actualizar-ledger
 python pipeline/50_calidad.py --doc discusion-01 --json-out data/calidad.json
 python pipeline/50_calidad.py
 
+# Clases en video y escenas ManimCE (guiones, verificación, esqueletos y render)
+python pipeline/60_videos.py estado-entorno
+python pipeline/60_videos.py verificar --guion videos/guiones/discusion-01/problema-01-ej-01.md --duracion 270
+# Voz TTS opcional sincronizada por etapa (requiere edge-tts en .venv-manim)
+python pipeline/60_videos.py sintetizar-tts --narracion videos/guiones/discusion-01/problema-01-ej-01.narracion.json --salida-dir data/videos/_tts/discusion-01/problema_01_ej_01
+python pipeline/60_videos.py adjuntar-guion --doc discusion-01 --exercise-id discusion-01::problema-01#ej-01 --guion videos/guiones/discusion-01/problema-01-ej-01.md --titulo "Cuantización de la carga en una moneda de cobre" --duracion 220 --indexar-bd
+python pipeline/60_videos.py generar-escena --doc discusion-01 --exercise-id discusion-01::problema-01#ej-01
+# Render local (requiere .venv-manim + ffmpeg + LaTeX; verificar espacio libre antes):
+python pipeline/60_videos.py render --escena videos/escenas/discusion-01/problema_01_ej_01.py --clase ClaseCuantizacionCarga --calidad l
+# Gate de revisión visual (extraer PNG por etapa para subagente o evaluar con VLM):
+python pipeline/65_revisar_video_llm.py extraer --video data/videos/discusion-01/problema_01_ej_01.mp4 --tts-manifest data/videos/_tts/discusion-01/problema_01_ej_01/manifest.json --salida-dir data/videos/_qa/discusion-01/problema_01_ej_01
+python pipeline/65_revisar_video_llm.py evaluar --frames-dir data/videos/_qa/discusion-01/problema_01_ej_01 --narracion videos/guiones/discusion-01/problema-01-ej-01.narracion.json --dry-run
+
 # Consultas del agente (bajo costo, 0 PDFs abiertos)
 python pipeline/kb.py buscar "coulomb" --limit 5
 python pipeline/kb.py indice discusion-01
@@ -144,6 +157,7 @@ uv run uvicorn backend.app:app --reload --port 8000
 ## Variables de entorno (valores reales nunca en el repo)
 - `EYM_DB_PATH` (por defecto `data/eym.sqlite`)
 - `EYM_MEDIA_DIR` (por defecto `data/extracted`)
+- `EYM_VIDEOS_DIR` (por defecto `data/videos`)
 - `EYM_VISION_API_KEY` (solo si se activa el nivel 3 de visión por API)
 Ver `.env.example`; `.env` está en `.gitignore`.
 

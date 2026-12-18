@@ -555,3 +555,58 @@ mark {
 
 .muted { color: var(--ink-soft); font-size: 0.9rem; }
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
+
+/* Clases en video / guiones pedagógicos */
+.btn-video {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.btn-video:hover {
+  border-color: var(--accent);
+}
+.video-lesson-box {
+  margin-top: 0.9rem;
+  padding: 1rem 1.15rem;
+  background: var(--bg);
+  border: 1px solid var(--accent-border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+}
+.video-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex-wrap: wrap;
+}
+.video-badges {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.video-origin-note {
+  margin: 0.45rem 0 0.75rem;
+  font-size: 0.85rem;
+}
+.video-player {
+  width: 100%;
+  max-height: 460px;
+  border-radius: 6px;
+  background: #0b1120;
+  margin-top: 0.5rem;
+}
+.video-script-details {
+  margin-top: 0.75rem;
+}
+.video-script-details summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--accent);
+}
+.video-script {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--rule);
+}

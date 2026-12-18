@@ -1,0 +1,31 @@
+{
+  "exercise_id": "discusion-01::problema-01#ej-01",
+  "voz": "es-SV-RodrigoNeural",
+  "velocidad": "+0%",
+  "etapas": [
+    {
+      "etapa": 1,
+      "texto": "Empecemos con la lectura estratégica y la intuición física. Tenemos una moneda de cobre de tres punto once gramos que inicialmente es neutra: tiene tantos protones como electrones. Al retirarle electrones, queda con una carga positiva de uno punto quince por diez a la menos siete coulombs. Nos piden dos cosas: cuántos electrones se retiraron, y qué fracción representan respecto a todos los electrones de la moneda. Intuyamos el resultado antes de calcular: una carga tan pequeña en el mundo macroscópico equivale a cientos de miles de millones de electrones, pero aun así será una fracción minúscula del total en el metal."
+    },
+    {
+      "etapa": 2,
+      "texto": "Ahora elijamos el modelo físico. Aquí no hay fuerzas ni campos, así que no necesitamos la ley de Coulomb ni la ley de Gauss. Basta con dos principios fundamentales. Primero, la cuantización de la carga eléctrica: toda carga neta es un múltiplo entero de la carga elemental e, igual a uno punto seiscientos dos por diez a la menos diecinueve coulombs. Segundo, la estequiometría atómica: usando la masa, la masa molar, el número de Avogadro y el número atómico Z del cobre, contamos exactamente cuántos electrones hay en la moneda neutra."
+    },
+    {
+      "etapa": 3,
+      "texto": "Derivemos primero en símbolos, antes de sustituir números. Para el literal a, despejamos el número de electrones retirados dividiendo la carga neta entre la carga elemental: N retirados igual a Q sobre e. Para el literal b, el número total de electrones es Z por la masa sobre la masa molar, multiplicado por el número de Avogadro. Al dividir ambas expresiones, obtenemos una fórmula simbólica limpia para la fracción f: Q por M dividido entre e, Z, m y N sub A. Resolver en símbolos evita errores de redondeo intermedio."
+    },
+    {
+      "etapa": 4,
+      "texto": "Pasemos al cálculo numérico cuidando las unidades. En el literal a, dividimos uno punto quince por diez a la menos siete coulombs entre uno punto seiscientos dos por diez a la menos diecinueve coulombs. Se cancelan los coulombs y obtenemos siete punto dieciocho por diez a la once electrones. En el literal b, los gramos de masa y masa molar también se cancelan: con Z igual a veintinueve, obtenemos ocho punto cincuenta y cinco por diez a la veintitrés electrones totales. Al dividir, la fracción es ocho punto treinta y nueve por diez a la menos trece. Ambos resultados coinciden con la respuesta oficial."
+    },
+    {
+      "etapa": 5,
+      "texto": "Hagamos ahora la verificación de nivel universitario. Primero, análisis dimensional: tanto el número de electrones como la fracción son adimensionales. Segundo, casos límite: si Q tiende a cero, no se retira ningún electrón y f se vuelve cero; si la masa crece sin límite, la misma carga se reparte sobre más materia y f también tiende a cero. Tercero, orden de magnitud: diez a la doce entre diez a la veinticuatro da diez a la menos doce, totalmente consistente con ocho punto treinta y nueve por diez a la menos trece. Y el signo es positivo porque retiramos cargas negativas."
+    },
+    {
+      "etapa": 6,
+      "texto": "Para cerrar, evitemos dos errores típicos de examen. Primero, no olvides multiplicar por el número atómico Z igual a veintinueve; dividir solo entre el número de átomos subestima los electrones casi treinta veces. Segundo, no redondees los moles prematuramente a cero punto cero cinco, porque alteras la tercera cifra significativa. Como reto rápido para consolidar el concepto: si la moneda fuera de aluminio, con Z igual a trece y masa molar veintisiete gramos por mol, con la misma masa y carga, ¿cambiaría mucho la fracción f? Compara la razón Z sobre M en ambos metales."
+    }
+  ]
+}

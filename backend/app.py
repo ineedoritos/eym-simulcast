@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -36,13 +37,16 @@ from backend.db import (
     crear_o_actualizar_unidad,
     eliminar_ejercicio,
     eliminar_unidad,
+    eliminar_video_explicacion,
     get_db_path,
     get_media_dir,
+    guardar_video_explicacion,
     listar_colecciones,
     listar_documentos,
     listar_ejercicios,
     listar_ingest_runs,
     obtener_documento,
+    obtener_ejercicio_detalle,
     obtener_estado_extracciones,
     obtener_ingest_run,
     obtener_unidad_detalle,
@@ -56,7 +60,12 @@ from backend.ingest import (
     procesar_url_ingesta,
     validar_url_publica,
 )
-from backend.schemas import EjercicioPayload, IngestUrlPayload, UnidadPayload
+from backend.schemas import (
+    EjercicioPayload,
+    IngestUrlPayload,
+    UnidadPayload,
+    VideoExplicacionPayload,
+)
 from pipeline.comun import DATA_DIR, REPO_ROOT, slugify
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -68,6 +77,15 @@ _MATH_INLINE_RE = re.compile(r"(?<!\\)\$([^$\n]+?)(?<!\\)\$")
 _SCRIPT_TAG_RE = re.compile(r"<script\b[^>]*>.*?</script>", re.IGNORECASE | re.DOTALL)
 _ON_ATTR_RE = re.compile(r"\son[a-z]+\s*=\s*(['\"]).*?\1", re.IGNORECASE)
 _SLUG_SAFE_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".vtt"}
+
+
+def format_duration(seconds: int | None) -> str:
+    """Formatea segundos como m:ss (o cadena vacía si no está definido)."""
+    if not seconds or seconds <= 0:
+        return ""
+    mins, secs = divmod(int(seconds), 60)
+    return f"{mins}:{secs:02d}"
 
 
 def renderizar_markdown_con_latex(texto: str) -> str:
@@ -107,6 +125,7 @@ def create_app(
     *,
     db_path: Path | None = None,
     media_dir: Path | None = None,
+    videos_dir: Path | None = None,
     data_dir: Path | None = None,
 ) -> FastAPI:
     """Crea la instancia de FastAPI con rutas configurables (ideal para tests y local)."""
@@ -119,9 +138,13 @@ def create_app(
     resolved_db = db_path or get_db_path()
     resolved_media = media_dir or get_media_dir()
     resolved_data = data_dir or (resolved_db.parent if db_path else DATA_DIR)
+    resolved_videos = videos_dir or Path(
+        os.environ.get("EYM_VIDEOS_DIR", str(resolved_data / "videos"))
+    )
 
     app.state.db_path = resolved_db
     app.state.media_dir = resolved_media
+    app.state.videos_dir = resolved_videos
     app.state.data_dir = resolved_data
 
     # Inicializar BD al crear app para que las rutas nunca fallen en vacío
@@ -133,6 +156,7 @@ def create_app(
 
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.filters["md_latex"] = renderizar_markdown_con_latex
+    templates.env.filters["duracion"] = format_duration
 
     def _conn():
         return abrir_bd(app.state.db_path)
@@ -278,6 +302,27 @@ def create_app(
     # Servicio seguro de /media/<slug>/images/<archivo> (Issue #20)
     # =========================================================================
 
+    @app.get("/media/videos/{slug}/{filename:path}")
+    def serve_video_media(slug: str, filename: str) -> FileResponse:
+        if not _SLUG_SAFE_RE.match(slug):
+            raise HTTPException(status_code=400, detail="Slug de video inválido.")
+        if ".." in filename or filename.startswith(("/", "\\")) or "\\" in filename:
+            raise HTTPException(status_code=400, detail="Ruta de video inválida.")
+        ext = Path(filename).suffix.lower()
+        if ext not in _VIDEO_EXTENSIONS:
+            raise HTTPException(status_code=400, detail="Extensión de video no permitida.")
+
+        base_videos = (app.state.videos_dir / slug).resolve()
+        objetivo = (base_videos / filename).resolve()
+        try:
+            objetivo.relative_to(base_videos)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Acceso fuera del directorio de videos.")
+
+        if not objetivo.is_file():
+            raise HTTPException(status_code=404, detail="Video no encontrado.")
+        return FileResponse(path=str(objetivo))
+
     @app.get("/media/{slug}/images/{filename:path}")
     def serve_media(slug: str, filename: str) -> FileResponse:
         if not _SLUG_SAFE_RE.match(slug):
@@ -367,9 +412,53 @@ def create_app(
                 temas=payload.temas,
                 dificultad=payload.dificultad,
                 source_page=payload.source_page,
+                video_explicacion=payload.video_explicacion,
             )
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        finally:
+            conn.close()
+
+    @app.get("/api/exercises/{exercise_id:path}/video")
+    def api_get_exercise_video(exercise_id: str) -> dict[str, Any]:
+        conn = _conn()
+        try:
+            ej = obtener_ejercicio_detalle(conn, exercise_id)
+            if ej is None:
+                raise HTTPException(
+                    status_code=404, detail=f"Ejercicio no encontrado: {exercise_id}"
+                )
+            if ej["video_explicacion"] is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"El ejercicio no tiene clase en video: {exercise_id}",
+                )
+            return ej["video_explicacion"]
+        finally:
+            conn.close()
+
+    @app.put("/api/exercises/{exercise_id:path}/video")
+    def api_put_exercise_video(
+        exercise_id: str, payload: VideoExplicacionPayload
+    ) -> dict[str, Any]:
+        conn = _conn()
+        try:
+            return guardar_video_explicacion(conn, exercise_id, payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        finally:
+            conn.close()
+
+    @app.delete("/api/exercises/{exercise_id:path}/video")
+    def api_delete_exercise_video(exercise_id: str) -> dict[str, Any]:
+        conn = _conn()
+        try:
+            if not eliminar_video_explicacion(conn, exercise_id):
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"No hay clase en video para: {exercise_id}",
+                )
+            return {"deleted": True, "exercise_id": exercise_id}
         finally:
             conn.close()
 
@@ -388,6 +477,7 @@ def create_app(
                 temas=payload.temas,
                 dificultad=payload.dificultad,
                 source_page=payload.source_page,
+                video_explicacion=payload.video_explicacion,
             )
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
